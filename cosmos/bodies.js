@@ -20,7 +20,7 @@ export function lowPoly(detail,colFn,dispFn,seed=1){
     const l=Math.hypot(x,y,z);x/=l;y/=l;z/=l;let c=colFn(info(x,y,z));const jt=1+(r()-.5)*.05;
     c=lin([cl(c[0]*jt),cl(c[1]*jt),cl(c[2]*jt)]);for(let j=0;j<3;j++){col[(t+j)*3]=c[0];col[(t+j)*3+1]=c[1];col[(t+j)*3+2]=c[2]}}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g}
-export const toon=(extra={})=>new THREE.MeshToonMaterial(Object.assign({vertexColors:true,gradientMap:TONE,flatShading:true},extra));
+export const toon=(extra={})=>new THREE.MeshToonMaterial(Object.assign({vertexColors:true,gradientMap:TONE},extra));
 const OUT=new THREE.MeshBasicMaterial({color:0x140c2e,side:THREE.BackSide});
 export function outline(geo,s=1.035){const m=new THREE.Mesh(geo,OUT);m.scale.setScalar(s);return m}
 // атмосфера (Френел)
@@ -99,18 +99,34 @@ function cloudMesh(){const g=new THREE.IcosahedronGeometry(1,13),p=g.attributes.
   const cen=(t)=>{let x=0,y=0,z=0;for(let j=0;j<3;j++){x+=p.getX(t+j);y+=p.getY(t+j);z+=p.getZ(t+j)}const l=Math.hypot(x,y,z);return[x/l,y/l,z/l]};
   for(let t=0;t<p.count;t+=3){const c=cen(t),n=fbm(c[0]*2.6+3,c[1]*3.4,c[2]*2.6,3),band=.1*Math.cos(c[1]*5.5);if(n+band>.69){for(let j=0;j<3;j++){const x=p.getX(t+j),y=p.getY(t+j),z=p.getZ(t+j),k=1+.015+fbm(x*6,y*6,z*6,2)*.035;pos.push(x*k,y*k,z*k)}}}
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.computeVertexNormals();
-  return new THREE.Mesh(gg,new THREE.MeshToonMaterial({color:0xffffff,gradientMap:TONE,flatShading:true,transparent:true,opacity:.93}))}
+  return new THREE.Mesh(gg,new THREE.MeshToonMaterial({color:0xffffff,gradientMap:TONE,transparent:true,opacity:.93}))}
+
+// ---------- ҷисмҳои хурд: спецификатсияи автоматӣ ----------
+const PAL={rock:[0x8d8378,0xb3a899],ice:[0xa9b6c0,0xd3dee6],dark:[0x4a4440,0x6e655d],red:[0x7a4c40,0xa9745f],tan:[0xa89478,0xd0bf9d]};
+const hashI=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+export function genSpec(d){const p=PAL[d.look]||PAL.rock,a=H(p[0]),b=H(p[1]),big=d.R>.45,h=hashI(d.id);
+  let pot=null;if(Array.isArray(d.pot))pot=d.pot;else if(d.pot)pot=[1+((h%100)/100)*.5,1,.72+(((h>>7)%100)/100)*.3];
+  return{detail:d.R>.7?9:d.R>.4?7:d.R>.2?5:4,cr:[big?20:9,h%97+3,.08,.3],pot,col:(dd,cs)=>mx(mx(mx(a,b,fbm(dd.x*4+h%7,dd.y*4,dd.z*4,3)),H(d.look==='ice'?0x7a8a96:0x26221e),cs.sh<0?-cs.sh*.55:0),H(0xffffff),d.look==='ice'&&cs.sh>0?cs.sh*.4:0)}}
+function mergeGeo(a,b){const g=new THREE.BufferGeometry();for(const k of['position','color']){const x=a.attributes[k].array,y=b.attributes[k].array,r=new Float32Array(x.length+y.length);r.set(x);r.set(y,x.length);g.setAttribute(k,new THREE.BufferAttribute(r,3))}g.computeVertexNormals();return g}
+// киштӣ
+export function buildProbe(){const g=new THREE.Group(),m=c=>new THREE.MeshToonMaterial({color:c,gradientMap:TONE});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.7,.5,.7),m(0xd9b24a));g.add(body);
+  const dish=new THREE.Mesh(new THREE.ConeGeometry(.55,.3,10,1,true),new THREE.MeshToonMaterial({color:0xf2f2f2,gradientMap:TONE,side:THREE.DoubleSide}));dish.position.set(0,.4,0);g.add(dish);
+  for(const s of[-1,1]){const pn=new THREE.Mesh(new THREE.BoxGeometry(.9,.03,.5),m(0x2a4a9a));pn.position.set(s*.85,0,0);g.add(pn)}
+  const bm=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.2,4),m(0x999999));bm.rotation.z=Math.PI/2;bm.position.set(0,-.1,-.6);bm.rotation.y=1.2;g.add(bm);
+  return g}
 
 // ---------- ҷисми умумӣ сохтан ----------
-export function buildBody(id){
-  const sp=SPECS[id],grp=new THREE.Group(),extra={};
+export function buildBody(id,dd){
+  const sp=SPECS[id]||genSpec(dd),grp=new THREE.Group(),extra={};
   let geo;
   if(id==='earth'){geo=lowPoly(sp.detail,earthCol,earthDisp,3)}
   else{
     const cs=sp.cr?makeCraters(sp.cr[0],sp.cr[1]*13+5,sp.cr[2],sp.cr[3]):null;
-    const dispF=d=>{let v=0;if(cs){v+=craterAt(cs,d.x,d.y,d.z)[0]*.03}if(sp.disp)v+=sp.disp(d);if(sp.pot){const q=sp.pot;const m=Math.sqrt(1/(d.x*d.x/(q[0]*q[0])+d.y*d.y/(q[1]*q[1])+d.z*d.z/(q[2]*q[2])));v+=m-1+(fbm(d.x*3,d.y*3,d.z*3,2)-.5)*.15}return v};
+    const dispF=d=>{let v=0;if(cs){v+=craterAt(cs,d.x,d.y,d.z)[0]*.03}if(sp.disp)v+=sp.disp(d);if(sp.pot){const q=sp.pot,mq=Math.max(q[0],q[1],q[2]),m=Math.sqrt(1/(d.x*d.x/(q[0]*q[0])+d.y*d.y/(q[1]*q[1])+d.z*d.z/(q[2]*q[2])))/mq;v+=m-1+(fbm(d.x*3,d.y*3,d.z*3,2)-.5)*.12}return v};
     const colF=d=>sp.col(d,{sh:cs?craterAt(cs,d.x,d.y,d.z)[1]:0});
-    geo=lowPoly(sp.detail,colF,dispF,id.length*31);
+    geo=lowPoly(sp.detail,colF,dispF,hashI(id)%97+3);
+    if(dd&&dd.bilobe){const g2=lowPoly(sp.detail,colF,dispF,5),g1=geo;g1.scale(.62,.62,.58);g1.translate(-.5,0,0);g2.scale(.5,.5,.46);g2.translate(.58,0,0);geo=mergeGeo(g1,g2)}
   }
   const mat=id==='sun'?new THREE.MeshBasicMaterial({vertexColors:true}):toon();
   const mesh=new THREE.Mesh(geo,mat);grp.add(mesh);extra.mesh=mesh;

@@ -34,8 +34,10 @@ export const UI={
   fDay:'Давомоти рӯз|Kun uzunligi|Длина суток',fYear:'Давомоти сол|Yil uzunligi|Длина года',fPer:'Давр дар атрофи сайёра|Sayyora atrofida aylanish|Период обращения',
   fGrav:'Ҷозиба|Tortishish|Гравитация',fTemp:'Ҳарорат|Harorat|Температура',fMoons:'Моҳҳо|Yo\'ldoshlar|Спутники',fTilt:'Моилии меҳвар|O\'q og\'ishi|Наклон оси',
   // воҳидҳо
-  uKm:'км|km|км',uMkm:'млн км|mln km|млн км',uTkm:'ҳазор км|ming km|тыс. км',uH:'соат|soat|ч',uD:'рӯз|kun|сут.',uY:'сол|yil|лет',uG:'м/с²|m/s²|м/с²',uDeg:'°',
+  uKm:'км|km|км',uBkm:'млрд км|mlrd km|млрд км',uMkm:'млн км|mln km|млн км',uTkm:'ҳазор км|ming km|тыс. км',uH:'соат|soat|ч',uD:'рӯз|kun|сут.',uY:'сол|yil|лет',uG:'м/с²|m/s²|м/с²',uDeg:'°',
   retro:'(баръакс)|(teskari)|(обратно)',
+  grpDwarf:'Сайёраҳои карлик|Mitti sayyoralar|Карликовые планеты',grpAst:'Астероидҳо|Asteroidlar|Астероиды',grpComets:'Кометаҳо|Kometalar|Кометы',grpProbes:'Киштиҳо|Kosmik kemalar|Аппараты',grpRegions:'Минтақаҳои калон|Yirik hududlar|Большие области',
+  moonsW:'Моҳҳо|Yo\'ldoshlar|Спутники',tAst:'Астероид|Asteroid|Астероид',tProbe:'Киштии кайҳонӣ|Kosmik kema|Космический аппарат',tRegion:'Минтақа|Hudud|Область',fEcc:'Эксцентриситет|Ekssentrisitet|Эксцентриситет',
   unk:'—|—|—'
 };
 export const U=k=>L(UI[k]);

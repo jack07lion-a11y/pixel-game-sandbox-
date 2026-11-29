@@ -27,6 +27,7 @@ button.tb.on{background:var(--ac);color:#2a1a00}
 #card small{display:block;margin-top:8px;font-size:10px;color:var(--mu);opacity:.8}
 #drawer{position:fixed;right:0;top:0;bottom:0;width:min(300px,86vw);transform:translateX(105%);transition:transform .25s;padding:calc(58px + var(--safe)) 12px 12px;background:rgba(14,9,36,.9);border-left:1px solid var(--line);backdrop-filter:blur(14px);overflow:auto;z-index:5;touch-action:pan-y}
 #drawer.open{transform:none}#drawer h4{margin:14px 6px 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+#drawer summary{cursor:pointer;color:var(--mu);font-size:12px;padding:6px 12px;list-style:none}#drawer details{margin-bottom:2px}
 #closeD{position:absolute;right:12px;top:calc(12px + var(--safe))}
 .it{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--tx);font:600 14px inherit;font-family:inherit;padding:9px 12px;border-radius:10px;cursor:pointer}.it.on{background:rgba(255,207,74,.2);color:var(--ac)}
 #hint{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:11px;color:var(--mu);background:rgba(10,6,28,.5);padding:5px 12px;border-radius:99px;max-width:min(520px,44vw);text-align:center;pointer-events:none}
