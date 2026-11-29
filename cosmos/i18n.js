@@ -1,0 +1,42 @@
+// Se zabon: тоҷикӣ (асосӣ) · o'zbekcha (лотин) · русский
+export const LANG_LIST=[['tg','ТҶ'],['uz','UZ'],['ru','RU']];
+const IDX={tg:0,uz:1,ru:2};
+let cur='tg';try{const s=localStorage.getItem('cosmosLang');if(s&&IDX[s]!=null)cur=s}catch(e){}
+export const getLang=()=>cur;
+export function setLang(l){if(IDX[l]==null)return;cur=l;try{localStorage.setItem('cosmosLang',l)}catch(e){}document.documentElement.lang=l}
+// "тоҷикӣ|o'zbekcha|русский" -> матни забони ҷорӣ
+export const L=s=>{const p=s.split('|');return p[IDX[cur]]||p[0]};
+export const UI={
+  title:'КОИНОТ|KOINOT|ВСЕЛЕННАЯ',
+  sub:'Сайри бузург|Buyuk sayohat|Большое путешествие',
+  menu:'Рӯйхат|Ro\'yxat|Список',
+  all:'Ҳама|Hammasi|Всё',
+  fly:'Парвоз|Parvoz|Полёт',
+  look:'Мушоҳида|Kuzatuv|Обзор',
+  go:'Парвоз ба ин ҷо|Shu yerga uchish|Лететь сюда',
+  close:'Пӯшидан|Yopish|Закрыть',
+  time:'Вақт|Vaqt|Время',
+  pause:'Таваққуф|To\'xtatish|Пауза',
+  speed:'Суръат|Tezlik|Скорость',
+  hint:'Кашед — давр занед · чархак — наздик/дур · ба ном зер кунед|Suring — aylantiring · g\'ildirak — yaqin/uzoq · nomga bosing|Тяните — вращать · колесо — приблизить · нажмите на название',
+  hintFly:'WASD — ҳаракат · Shift — тез · Кашед — нигоҳ · Q/E — боло/поён|WASD — harakat · Shift — tez · Suring — qarash · Q/E — tepa/past|WASD — движение · Shift — ускорение · тяните — обзор · Q/E — вверх/вниз',
+  scaleNote:'Андоза ва масофаҳо барои намоиш фишурда шудаанд.|O\'lcham va masofalar ko\'rsatish uchun siqilgan.|Размеры и расстояния сжаты для наглядности.',
+  hero:'Ҷасурбек|Jasurbek|Жасурбек',
+  system:'Системаи офтобӣ|Quyosh tizimi|Солнечная система',
+  grpSun:'Ситора|Yulduz|Звезда',
+  grpPlanets:'Сайёраҳо ва моҳҳо|Sayyoralar va yo\'ldoshlar|Планеты и спутники',
+  grpSmall:'Ҷисмҳои хурд|Kichik jismlar|Малые тела',
+  // намуд
+  tStar:'Ситора|Yulduz|Звезда',tPlanet:'Сайёра|Sayyora|Планета',tDwarf:'Сайёраи карлик|Mitti sayyora|Карликовая планета',
+  tMoon:'Моҳ (ҳамроҳ)|Yo\'ldosh|Спутник',tBelt:'Камарбанд|Belbog\'|Пояс',tComet:'Комета|Kometa|Комета',
+  // далелҳо
+  fDiam:'Диаметр|Diametr|Диаметр',fDist:'Масофа аз Офтоб|Quyoshdan masofa|Расстояние от Солнца',fDistP:'Масофа аз сайёра|Sayyoradan masofa|Расстояние от планеты',
+  fDay:'Давомоти рӯз|Kun uzunligi|Длина суток',fYear:'Давомоти сол|Yil uzunligi|Длина года',fPer:'Давр дар атрофи сайёра|Sayyora atrofida aylanish|Период обращения',
+  fGrav:'Ҷозиба|Tortishish|Гравитация',fTemp:'Ҳарорат|Harorat|Температура',fMoons:'Моҳҳо|Yo\'ldoshlar|Спутники',fTilt:'Моилии меҳвар|O\'q og\'ishi|Наклон оси',
+  // воҳидҳо
+  uKm:'км|km|км',uMkm:'млн км|mln km|млн км',uTkm:'ҳазор км|ming km|тыс. км',uH:'соат|soat|ч',uD:'рӯз|kun|сут.',uY:'сол|yil|лет',uG:'м/с²|m/s²|м/с²',uDeg:'°',
+  retro:'(баръакс)|(teskari)|(обратно)',
+  unk:'—|—|—'
+};
+export const U=k=>L(UI[k]);
+export const fmt=(n,d=0)=>{const s=n.toFixed(d),[a,b]=s.split('.');const g=a.replace(/\B(?=(\d{3})+(?!\d))/g,' ');return b?g+(cur==='uz'?',':',')+b:g};
