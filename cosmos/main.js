@@ -34,3 +34,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=per
 function peri(id){const d=B[id].d;S.t=d.hyp?(.5-d.ph/6.2832)*d.vp:-d.ph*d.vp/6.2832;updateWorld();updateWorld();cam.focus(id,true)}
 window.COSMOS={peri,scene,S,B,list,H,camera,cam,PERF,renderer,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
 requestAnimationFrame(frame);
+
+// офлайн: як бор фуроварда мешавад (танҳо нусхаи ҷамъшуда дар http/https)
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!document.querySelector('script[type=module]')){
+  const t=$('#toast'),say=m=>{t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3500)};
+  navigator.serviceWorker.register('sw.js').then(reg=>{const had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.ready.then(()=>{if(!had)say({tg:'✓ Бозӣ барои офлайн захира шуд',uz:'✓ O\'yin oflayn uchun saqlandi',ru:'✓ Игра сохранена для офлайна'}[localStorage.getItem('cosmosLang')||'tg'])})}).catch(()=>{})}

@@ -2,6 +2,8 @@
 <html lang="tg"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Коинот · Koinot · Вселенная</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Коинот"><meta name="theme-color" content="#05030f">
 <script type="importmap">{"imports":{"three":"./cosmos/three.module.min.js"}}</script>
 <style>
 :root{--bg:#05030f;--glass:rgba(24,16,56,.62);--line:rgba(190,170,255,.22);--ac:#ffcf4a;--tx:#f4efff;--mu:#b9acdf;--safe:env(safe-area-inset-top,0px)}
@@ -36,6 +38,7 @@ button.tb.on{background:var(--ac);color:#2a1a00}
 .it{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--tx);font:600 14px inherit;font-family:inherit;padding:9px 12px;border-radius:10px;cursor:pointer}.it.on{background:rgba(255,207,74,.2);color:var(--ac)}
 #hint{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:11px;color:var(--mu);background:rgba(10,6,28,.5);padding:5px 12px;border-radius:99px;max-width:min(520px,44vw);text-align:center;pointer-events:none}
 #time{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center}
+#toast{position:fixed;left:50%;top:calc(70px + var(--safe));transform:translateX(-50%) translateY(-20px);background:rgba(30,160,90,.92);color:#fff;font:700 13px system-ui;padding:8px 16px;border-radius:99px;opacity:0;transition:.4s;pointer-events:none;z-index:9}#toast.on{opacity:1;transform:translateX(-50%)}
 #fps{position:fixed;right:14px;top:calc(62px + var(--safe));font-size:10px;color:var(--mu);opacity:.5}
 #joy{position:fixed;left:26px;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);display:none;touch-action:none;z-index:3}
 #joyk{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,207,74,.75)}
@@ -48,7 +51,7 @@ body[data-mode=fly] #joy{display:block}body[data-mode=fly] #fh{display:flex}body
 <canvas id="c"></canvas><div id="labels"></div>
 <div id="top" class="glass"><div><div id="t1">КОИНОТ</div><div id="t2"></div></div><div id="langs"></div></div>
 <div id="tools"><button id="ov" class="tb"></button><button id="fly" class="tb"></button><button id="menuBtn" class="tb"></button></div>
-<div id="fps"></div>
+<div id="fps"></div><div id="toast"></div>
 <div id="card"></div><button id="info" class="tb">ⓘ</button><div id="ann"></div>
 <div id="hint"></div>
 <div id="time"><button id="tm" class="tb">×1</button></div>
