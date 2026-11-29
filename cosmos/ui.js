@@ -7,9 +7,9 @@ import * as cam from './camera.js';
 const $=s=>document.querySelector(s);
 const tmpV=new THREE.Vector3(),labels={};
 let camera;
-const PRI={planet:0,star:0,dwarf:1,region:2,probe:3,hypo:3,asteroid:4,comet:4,moon:5};
+const PRI={planet:0,star:0,galaxy:1,bh:1,dwarf:1,region:2,probe:3,hypo:3,nebula:3,cluster:3,pulsar:3,quasar:3,asteroid:4,comet:4,moon:5,exo:5};
 export function initUI(c){camera=c;
-  for(const o of list){const el=document.createElement('button');el.className='lb t-'+o.d.type;el.dataset.id=o.id;el.addEventListener('click',()=>cam.focus(o.id));$('#labels').appendChild(el);labels[o.id]=el;o.lbW=60}
+  for(const o of list){const el=document.createElement('button');el.className='lb t-'+o.d.type;el.dataset.id=o.id;el.addEventListener('click',()=>cam.focus(o.id));$('#labels').appendChild(el);labels[o.id]=el;o.lbW=60;o.labelMax=labelMax(o)}
   $('#langs').innerHTML=LANG_LIST.map(([c,t])=>`<button class="lg" data-l="${c}">${t}</button>`).join('');
   document.querySelectorAll('.lg').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);applyLang()});
   $('#menuBtn').onclick=()=>$('#drawer').classList.toggle('open');$('#closeD').onclick=()=>$('#drawer').classList.remove('open');
@@ -23,17 +23,24 @@ export function initUI(c){camera=c;
   cam.hooks.near=(o,d)=>{if(d<o.R*2.5&&annLast!==o.id)announce(o);else if(d>o.R*14&&annLast===o.id)annLast=''};
   applyLang()}
 // ---- тамғаҳо ----
+// ҳар тамға танҳо вақте намоён мешавад, ки камера аз ҷисм ба масофаи labelMax наздик бошад
+const INF=new Set(['sun','oort','lic','localbubble','hills']);
+function labelMax(o){const d=o.d,t=d.type;if(INF.has(o.id)||d.lmInf)return Infinity;if(d.lm)return d.lm;
+  const a=d.a>0?d.a*149597.87:(d.orb||1e5);
+  if(t==='region')return(d.dist||1e7)*3;
+  if(t==='planet')return 25*a;if(t==='dwarf'||t==='hypo')return 12*Math.min(a,4e7);if(t==='probe')return 10*Math.min(a,3e7);
+  if(t==='asteroid'||t==='comet')return 8*Math.min(a,2e7);return Infinity}
 function isVisLabel(o,dist){const f=B[S.focus],t=o.d.type;if(o===f)return true;
-  if(S.mode==='fly'){const n=H.nearest;return t==='planet'||t==='star'||(n&&(o===n||o.parent===n||n.parent===o.parent&&o.parent))}
-  if(t==='moon'||(t==='probe'&&o.parent))return o.parent===f||(f.parent&&o.parent===f.parent);
-  if(t==='asteroid'||t==='comet'||t==='probe')return S.dist<4e6&&dist<S.dist*3;
-  if(t==='dwarf')return S.dist>2e6;return true}
+  if(t==='moon'||t==='exo'||(t==='probe'&&o.parent))return S.mode==='fly'?dist<o.parent.R*60:(o.parent===f||(f.parent&&o.parent===f.parent));
+  if(dist>o.labelMax)return false;
+  if(S.mode==='fly'){const n=H.nearest;return t==='planet'||t==='star'||dist<o.labelMax*.25||(n&&(o===n||o.parent===n))}
+  return true}
 function markLabels(){for(const o of list)labels[o.id].classList.toggle('on',o.id===S.focus);updateLineVis()}
 function updateLineVis(){const f=B[S.focus];for(const o of list){const l=o.orbitLine;if(!l)continue;const t=o.d.type;
-  if(t==='planet'||t==='dwarf')l.visible=true;else if(t==='moon'||(t==='probe'&&o.parent))l.visible=o===f||o.parent===f;else l.visible=o===f}}
-const placed=[];let frameN=0;
-export function updateLabels(){const w=innerWidth,h=innerHeight;placed.length=0;
-  const order=list.slice().sort((a,b)=>(b.id===S.focus)-(a.id===S.focus)||PRI[a.d.type]-PRI[b.d.type]);
+  if(t==='planet'||t==='dwarf')l.visible=true;else if(t==='moon'||t==='exo'||(t==='probe'&&o.parent))l.visible=o===f||o.parent===f;else l.visible=o===f}}
+const placed=[];let frameN=0,ordFocus='',ord=null;
+export function updateLabels(){if((frameN++&1)&&!S.tw&&S.mode==='look')return;const w=innerWidth,h=innerHeight;placed.length=0;
+  if(ordFocus!==S.focus||!ord){ordFocus=S.focus;ord=list.slice().sort((a,b)=>(b.id===S.focus)-(a.id===S.focus)||PRI[a.d.type]-PRI[b.d.type])}const order=ord;
   for(const o of order){const el=labels[o.id],dist=camera.position.distanceTo(o.pos);let vis=o.anchor.visible&&isVisLabel(o,dist);
     if(vis){tmpV.copy(o.pos);tmpV.y+=o.R*(o.s||1)*1.1;tmpV.applyMatrix4(camera.matrixWorldInverse);if(tmpV.z>-1e-9)vis=false;else{tmpV.applyMatrix4(camera.projectionMatrix);if(Math.abs(tmpV.x)>1.05||Math.abs(tmpV.y)>1.05)vis=false}}
     if(vis){const px=(tmpV.x*.5+.5)*w,py=(-tmpV.y*.5+.5)*h,lw=o.lbW+4,lh=22;for(const r of placed)if(Math.abs(r[0]-px)<(r[2]+lw)/2&&Math.abs(r[1]-py)<(r[3]+lh)/2){vis=o.id===S.focus;break}
@@ -57,10 +64,13 @@ export function pick(x,y){let best=null,bs=1e9;const w=innerWidth,h=innerHeight,
 // ---- корт ва меню ----
 const fv=(k,v)=>`<div class="row"><span>${L(UI[k])}</span><b>${v}</b></div>`;
 export function refreshCard(){const o=B[S.focus],d=o.d,f=d.f||{},isMoon=d.type==='moon'||(d.type==='probe'&&d.parent);
-  const T=d.inter?'tInter':{star:'tStar',planet:'tPlanet',dwarf:'tDwarf',moon:'tMoon',asteroid:'tAst',comet:'tComet',probe:'tProbe',region:'tRegion',hypo:'tHypo'}[d.type];let rows='';
+  const T=d.inter?'tInter':{star:'tStar',planet:'tPlanet',dwarf:'tDwarf',moon:'tMoon',asteroid:'tAst',comet:'tComet',probe:'tProbe',region:'tRegion',hypo:'tHypo',nebula:'tNeb',cluster:'tCluster',galaxy:'tGalaxy',bh:'tBH',pulsar:'tPulsar',quasar:'tQuasar',exo:'tExo'}[d.type];let rows='';
+  const LYF=ly=>ly>=1e9?fmt(ly/1e9,1)+' '+U('uBLy'):ly>=1e6?fmt(ly/1e6,ly>=1e7?0:1)+' '+U('uMLy'):fmt(ly,ly<100?1:0)+' '+U('uLy');
   const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
-  if(f.diam!=null)rows+=fv('fDiam',fmt(f.diam,f.diam<10?2:0)+' '+U('uKm'));
-  if(f.dist!=null)rows+=fv(isMoon?'fDistP':'fDist',f.distU==='tkm'?fmt(f.dist,f.dist<100?1:0)+' '+U('uTkm'):f.dist>20000?fmt(f.dist/1000,1)+' '+U('uBkm'):fmt(f.dist,1)+' '+U('uMkm'));
+  if(f.ly!=null)rows+=fv('fDistLy',LYF(f.ly));if(f.sizeLy)rows+=fv('fSizeLy',LYF(f.sizeLy));if(f.spec)rows+=fv('fSpec',f.spec);if(f.tK)rows+=fv('fTemp',fmt(f.tK)+' K');
+  if(f.lum!=null)rows+=fv('fLum',(f.lum>=100?fmt(f.lum):fmt(f.lum,f.lum<.01?4:2))+' '+U('uLs'));if(f.rs!=null)rows+=fv('fRs',(f.rs>=10?fmt(f.rs):fmt(f.rs,f.rs<.01?4:2))+' '+U('uRs'));if(f.ms!=null)rows+=fv('fMs',fmt(f.ms,f.ms<.1?3:2)+' '+U('uMs'));if(f.mText)rows+=fv('fMass',f.mText);if(f.re!=null)rows+=fv('fRe',fmt(f.re,2));
+  if(f.diam!=null&&!f.spec&&!f.re&&!(f.ly&&!d.parent&&d.type!=='star'))rows+=fv('fDiam',fmt(f.diam,f.diam<10?2:0)+' '+U('uKm'));
+  if(f.distU==='au')rows+=fv('fOrbAu',fmt(f.dist,f.dist<1?4:2)+' '+U('uAu'));else if(f.dist!=null)rows+=fv(isMoon?'fDistP':'fDist',f.distU==='tkm'?fmt(f.dist,f.dist<100?1:0)+' '+U('uTkm'):f.dist>20000?fmt(f.dist/1000,1)+' '+U('uBkm'):fmt(f.dist,1)+' '+U('uMkm'));
   if(f.day!=null)rows+=fv('fDay',fmt(f.day,f.day<100?1:0)+' '+U('uH')+(d.spin<0?' '+U('retro'):''));
   if(f.year!=null)rows+=fv('fYear',f.year>=730?fmt(f.year/365.25,f.year/365.25<100?1:0)+' '+U('uY'):fmt(f.year,f.year%1?1:0)+' '+U('uD'));
   if(f.per!=null)rows+=fv('fPer',f.per>=730?fmt(f.per/365.25,1)+' '+U('uY'):fmt(f.per,f.per<10?2:1)+' '+U('uD')+(d.retro?' '+U('retro'):''));
@@ -77,15 +87,16 @@ export function refreshCard(){const o=B[S.focus],d=o.d,f=d.f||{},isMoon=d.type==
   if(f.tilt!=null&&!isMoon)rows+=fv('fTilt',fmt(f.tilt,1)+'°');
   if(d.type!=='moon'&&o.children.length&&f.moons==null)rows+=fv('fMoons',fmt(o.children.length));
   const txt=L(d.d||UI.unk).split('{n}').join(L(d.n)).split('{p}').join(o.parent?L(o.parent.d.n):'');
-  $('#card').innerHTML=`<div class="grab"></div><div class="chip">${L(UI[T]||UI.tPlanet)}</div><h2>${L(d.n)}</h2><p>${txt}</p><div class="rows">${rows}</div><button id="goBtn" class="big">🦸 ${U('go')}</button><small>${L(UI.scaleNote)}</small>`;
-  $('#goBtn').onclick=()=>{cam.setMode('fly')};$('.grab').onclick=()=>{S.cardOpen=false;showCard()}}
+  $('#card').innerHTML=`<button class="x" id="cardX" aria-label="close">✕</button><div class="grab"></div><div class="chip">${L(UI[T]||UI.tPlanet)}</div><h2>${L(d.n)}</h2><p>${txt}</p><div class="rows">${rows}</div><button id="goBtn" class="big">🦸 ${U('go')}</button><small>${L(UI.scaleNote)}</small>`;
+  $('#goBtn').onclick=()=>{cam.setMode('fly')};$('.grab').onclick=()=>{S.cardOpen=false;showCard()};$('#cardX').onclick=()=>{S.cardOpen=false;showCard()}}
 function showCard(){const c=$('#card');c.classList.toggle('open',S.cardOpen&&S.mode!=='fly');$('#info').style.display=(S.cardOpen||S.mode==='fly')?'none':''}
 export function buildMenu(){const dr=$('#list');let h='';
   const btn=(o,ind)=>`<button class="it ${o.id===S.focus?'on':''}" data-id="${o.id}" style="padding-left:${14+ind*16}px">${L(o.d.n)}</button>`;
   const withKids=(o,ind)=>{if(!o.children.length)return btn(o,ind);const open=(o.id===S.focus||o.children.some(c=>c.id===S.focus||c.children.some(g=>g.id===S.focus)))?' open':'';
-    return btn(o,ind)+`<details${open}><summary style="padding-left:${22+ind*16}px">↳ ${L(UI.moonsW)} (${o.children.length})</summary>${o.children.map(c=>withKids(c,ind+1)).join('')}</details>`};
+    return btn(o,ind)+`<details${open}><summary style="padding-left:${22+ind*16}px">↳ ${L(o.d.type==='star'?UI.exoW:UI.moonsW)} (${o.children.length})</summary>${o.children.map(c=>withKids(c,ind+1)).join('')}</details>`};
   const grp=(key,filter)=>{const a=list.filter(o=>!o.parent&&filter(o));if(!a.length)return;h+=`<h4>${L(UI[key])} (${a.length})</h4>`;a.forEach(o=>h+=withKids(o,0))};
-  grp('grpSun',o=>o.d.type==='star');grp('grpPlanets',o=>o.d.type==='planet');grp('grpDwarf',o=>o.d.type==='dwarf');grp('grpAst',o=>o.d.type==='asteroid');grp('grpComets',o=>o.d.type==='comet'&&!o.d.inter);grp('grpInter',o=>o.d.inter);grp('grpHypo',o=>o.d.type==='hypo');grp('grpProbes',o=>o.d.type==='probe');grp('grpRegions',o=>o.d.type==='region');
+  grp('grpSun',o=>o.id==='sun');grp('grpPlanets',o=>o.d.type==='planet');grp('grpDwarf',o=>o.d.type==='dwarf');grp('grpAst',o=>o.d.type==='asteroid');grp('grpComets',o=>o.d.type==='comet'&&!o.d.inter);grp('grpInter',o=>o.d.inter);grp('grpHypo',o=>o.d.type==='hypo');grp('grpProbes',o=>o.d.type==='probe');grp('grpRegions',o=>o.d.type==='region'&&!o.d.cosmic);
+  grp('grpStars',o=>o.d.far&&o.d.type==='star');grp('grpNeb',o=>o.d.type==='nebula');grp('grpCl',o=>o.d.type==='cluster');grp('grpBH',o=>['bh','pulsar','quasar'].includes(o.d.type));grp('grpGal',o=>o.d.type==='galaxy');grp('grpMW',o=>o.d.type==='region'&&o.d.cosmic&&/^(arm|orionspur|mw|fermi|darkhalo)/.test(o.id));grp('grpStruct',o=>o.d.type==='region'&&o.d.cosmic&&!/^(arm|orionspur|mw|fermi|darkhalo)/.test(o.id));
   dr.innerHTML=h;dr.querySelectorAll('.it').forEach(b=>b.onclick=()=>{cam.focus(b.dataset.id);$('#drawer').classList.remove('open')})}
 export function syncUI(){$('#fly').classList.toggle('on',S.mode==='fly');$('#fly').textContent='🦸 '+(S.mode==='fly'?L(UI.look):L(UI.fly));
   $('#tm').textContent=S.paused||S.mul===0?'⏸':'×'+S.mul;document.querySelectorAll('.lg').forEach(b=>b.classList.toggle('on',b.dataset.l===getLang()))}

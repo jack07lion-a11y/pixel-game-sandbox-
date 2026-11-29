@@ -7,7 +7,7 @@ export const D2R=Math.PI/180;
 // масофаи фишурда (AU -> воҳиди ҷаҳон)
 export const AU=149597.87; // 1 воҳид = 1000 км (масштаби ҳақиқӣ)
 export const dW=a=>a*AU;
-const TONE=(()=>{const d=new Uint8Array([90,170,225,255]);const t=new THREE.DataTexture(d,4,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
+const TONE=(()=>{const d=new Uint8Array([70,120,175,225,255]);const t=new THREE.DataTexture(d,5,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
 const lin=c=>[Math.pow(c[0],2.2),Math.pow(c[1],2.2),Math.pow(c[2],2.2)];
 
 // ---------- умумӣ: сфераи low-poly бо рангҳои ҳар рӯя ----------
@@ -21,7 +21,11 @@ export function lowPoly(detail,colFn,dispFn,seed=1){
     const l=Math.hypot(x,y,z);x/=l;y/=l;z/=l;let c=colFn(info(x,y,z));const jt=1+(r()-.5)*.05;
     c=lin([cl(c[0]*jt),cl(c[1]*jt),cl(c[2]*jt)]);for(let j=0;j<3;j++){col[(t+j)*3]=c[0];col[(t+j)*3+1]=c[1];col[(t+j)*3+2]=c[2]}}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g}
-export const toon=(extra={})=>new THREE.MeshToonMaterial(Object.assign({vertexColors:true,gradientMap:TONE},extra));
+if(typeof window!=='undefined')window.SUNU=window.SUNU||{value:0};
+// мултфилмӣ: 5 зина + нури канорӣ (rim) барои намуди зебо
+export const toon=(extra={})=>{const m=new THREE.MeshToonMaterial(Object.assign({vertexColors:true,gradientMap:TONE},extra));
+  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','float rimv=pow(1.0-saturate(dot(normal,normalize(vViewPosition))),2.6);outgoingLight+=vec3(.22,.3,.55)*rimv*.5;\n#include <opaque_fragment>')};
+  m.customProgramCacheKey=()=>'toonrim';return m};
 const OUT=new THREE.MeshBasicMaterial({color:0x140c2e,side:THREE.BackSide});
 export function outline(geo,s=1.035){const m=new THREE.Mesh(geo,OUT);m.scale.setScalar(s);m.userData.ol=1;return m}
 // атмосфера (Френел)
@@ -46,29 +50,29 @@ const H=hx;
 function gasGiant(pal,k,warp,soft,extra){return d=>{const w=(fbm(d.x*3,d.y*7,d.z*3,4)-.5)*warp,v=d.lat*k+w;let c=bands(v,pal,soft);return extra?extra(d,c):c}}
 
 const SPECS={
-sun:{detail:15,col:d=>{const n=fbm(d.x*5,d.y*5,d.z*5,4);let c=mx(H(0xff9a00),H(0xffe24a),ss(.3,.75,n));const sp=ss(.74,.8,fbm(d.x*3+9,d.y*3,d.z*3,3));return mx(c,H(0xd45500),sp*.8)}},
-mercury:{detail:16,cr:[36,11,.05,.30],col:(d,cs)=>{const n=fbm(d.x*4,d.y*4,d.z*4,3);let c=mx(H(0xa89d92),H(0xcfc4b6),n);return mx(c,H(0x6f655d),cs.sh<0?-cs.sh*.75:0)}},
-venus:{detail:18,col:d=>bands(d.lat*3+(fbm(d.x*2,d.y*5,d.z*2,3)-.5)*3,[H(0xf2d58a),H(0xe8b25a),H(0xf7e6b0),H(0xdb9f52)],.4)},
-earth:{detail:26},
-mars:{detail:20,disp:d=>(fbm(d.x*3,d.y*3,d.z*3,4)-.5)*.045+ss(.93,.995,Math.cos(d.lat-.31)*Math.cos(Math.atan2(Math.sin(d.lon+2.3),Math.cos(d.lon+2.3)))>0?(Math.sin(d.lat)*Math.sin(.31)+Math.cos(d.lat)*Math.cos(.31)*Math.cos(d.lon+2.3)):0)*.05,
+sun:{detail:20,col:d=>{const n=fbm(d.x*5,d.y*5,d.z*5,4);let c=mx(H(0xff9a00),H(0xffe24a),ss(.3,.75,n));const sp=ss(.74,.8,fbm(d.x*3+9,d.y*3,d.z*3,3));return mx(c,H(0xd45500),sp*.8)}},
+mercury:{detail:22,cr:[36,11,.05,.30],col:(d,cs)=>{const n=fbm(d.x*4,d.y*4,d.z*4,3);let c=mx(H(0xa89d92),H(0xcfc4b6),n);return mx(c,H(0x6f655d),cs.sh<0?-cs.sh*.75:0)}},
+venus:{detail:24,col:d=>bands(d.lat*3+(fbm(d.x*2,d.y*5,d.z*2,3)-.5)*3,[H(0xf2d58a),H(0xe8b25a),H(0xf7e6b0),H(0xdb9f52)],.4)},
+earth:{detail:34},
+mars:{detail:26,disp:d=>(fbm(d.x*3,d.y*3,d.z*3,4)-.5)*.045+ss(.93,.995,Math.cos(d.lat-.31)*Math.cos(Math.atan2(Math.sin(d.lon+2.3),Math.cos(d.lon+2.3)))>0?(Math.sin(d.lat)*Math.sin(.31)+Math.cos(d.lat)*Math.cos(.31)*Math.cos(d.lon+2.3)):0)*.05,
   col:d=>{const n=fbm(d.x*3.5,d.y*3.5,d.z*3.5,4);let c=mx(H(0xc2491c),H(0xe39a62),ss(.35,.75,n));c=mx(c,H(0x7c3326),ss(.62,.7,fbm(d.x*2+4,d.y*2,d.z*2,3))*.8);
     const vm=ss(.12,0,Math.abs(d.lat+.1))*ss(-1.6,-1.3,d.lon)*ss(-.1,-.4,d.lon);c=mx(c,H(0x6a2a1f),vm*.9);
     const pole=Math.abs(d.lat)-(1.38+(n-.5)*.18);return mx(c,H(0xfdfdff),ss(0,.04,pole))}},
-jupiter:{detail:30,col:gasGiant([H(0xf3e3c4),H(0xd9954f),H(0xfbf3e2),H(0xa8643c),H(0xf0dcb4),H(0xc9a06b),H(0xb5653a),H(0xf3e3c4)],5.2,1.1,.25,(d,c)=>{
+jupiter:{detail:36,col:gasGiant([H(0xf3e3c4),H(0xd9954f),H(0xfbf3e2),H(0xa8643c),H(0xf0dcb4),H(0xc9a06b),H(0xb5653a),H(0xf3e3c4)],5.2,1.1,.25,(d,c)=>{
   let dl=d.lon-.7;dl=Math.atan2(Math.sin(dl),Math.cos(dl));const dx=dl*Math.cos(d.lat)/.26,dy=(d.lat+.39)/.12,r=dx*dx+dy*dy;
   if(r<1){const sw=fbm(d.x*14,d.y*14,d.z*14,2);return mx(mx(H(0xd2492f),H(0xf08a5a),ss(.2,.95,r)*.7+sw*.25),c,ss(.8,1,r))}return c})},
-saturn:{detail:24,col:gasGiant([H(0xf3e2ae),H(0xe6c98c),H(0xf8edc8),H(0xdbbb7a),H(0xefd9a0)],3.4,.7,.35,(d,c)=>d.lat>1.34?mx(c,H(0x9a93b3),.55):c)},
-uranus:{detail:18,col:gasGiant([H(0x9fe6ea),H(0xb6f0f0),H(0x8ddce6)],2,.6,.5)},
-neptune:{detail:20,col:gasGiant([H(0x3a63e0),H(0x5a8af5),H(0x2f4fc8),H(0x4a74ec)],3.2,.9,.3,(d,c)=>{
+saturn:{detail:30,col:gasGiant([H(0xf3e2ae),H(0xe6c98c),H(0xf8edc8),H(0xdbbb7a),H(0xefd9a0)],3.4,.7,.35,(d,c)=>d.lat>1.34?mx(c,H(0x9a93b3),.55):c)},
+uranus:{detail:22,col:gasGiant([H(0x9fe6ea),H(0xb6f0f0),H(0x8ddce6)],2,.6,.5)},
+neptune:{detail:24,col:gasGiant([H(0x3a63e0),H(0x5a8af5),H(0x2f4fc8),H(0x4a74ec)],3.2,.9,.3,(d,c)=>{
   let dl=d.lon-.5;dl=Math.atan2(Math.sin(dl),Math.cos(dl));const dx=dl*Math.cos(d.lat)/.3,dy=(d.lat+.35)/.14,r=dx*dx+dy*dy;if(r<1)return mx(H(0x1a2a88),c,ss(.5,1,r));
   const wc=ss(.62,.75,fbm(d.x*7+3,d.y*18,d.z*7,3))*ss(.5,.2,Math.abs(d.lat+.6));return mx(c,H(0xf4f8ff),wc*.8)})},
-pluto:{detail:14,cr:[10,5,.1,.3],col:(d,cs)=>{const n=fbm(d.x*3,d.y*3,d.z*3,3);let c=mx(H(0xb89572),H(0xd7bd9a),n);
+pluto:{detail:18,cr:[10,5,.1,.3],col:(d,cs)=>{const n=fbm(d.x*3,d.y*3,d.z*3,3);let c=mx(H(0xb89572),H(0xd7bd9a),n);
   const h=(la,lo,r)=>{let dl=d.lon-lo;dl=Math.atan2(Math.sin(dl),Math.cos(dl));const dx=dl*Math.cos(d.lat),dy=d.lat-la;return 1-ss(r*.85,r,Math.hypot(dx,dy))};
   const heart=Math.max(h(.5,2.9,.45),h(.05,3.2,.5));c=mx(c,H(0xf6ecdc),heart);const dk=ss(.22,.02,Math.abs(d.lat+.05+(fbm(d.x*3,d.y*3,d.z*3,2)-.5)*.5))*ss(.4,.7,fbm(d.x*4+2,d.y*4,d.z*4,2));return mx(c,H(0x6a4a3a),dk*.55)}},
 ceres:{detail:12,cr:[26,21,.06,.26],col:(d,cs)=>{let c=mx(H(0x8d8a84),H(0xb2aea6),fbm(d.x*4,d.y*4,d.z*4,3));c=mx(c,H(0x5e5b57),cs.sh<0?-cs.sh*.7:0);
   let dl=d.lon-4.17;dl=Math.atan2(Math.sin(dl),Math.cos(dl));return mx(c,H(0xffffff),1-ss(.06,.1,Math.hypot(dl*Math.cos(d.lat),d.lat-.33)))}},
 // моҳҳо
-moon:{detail:12,cr:[46,3,.04,.28],col:(d,cs)=>{let c=mx(H(0xc8c5be),H(0xe8e4dc),fbm(d.x*5,d.y*5,d.z*5,3));
+moon:{detail:20,cr:[46,3,.04,.28],col:(d,cs)=>{let c=mx(H(0xc8c5be),H(0xe8e4dc),fbm(d.x*5,d.y*5,d.z*5,3));
   const mare=ss(.52,.6,fbm(d.x*1.8+5,d.y*1.8,d.z*1.8,3))*ss(-1.9,-1.1,-Math.abs(d.lon+.2)*1.0-0);c=mx(c,H(0x7e7c7c),mare*.85);return mx(c,H(0x8f8c88),cs.sh<0?-cs.sh*.6:0)}},
 phobos:{detail:5,cr:[8,2,.2,.5],pot:[1.5,1.2,1.1],col:(d,cs)=>mx(mx(H(0x7d7165),H(0xa39688),fbm(d.x*5,d.y*5,d.z*5,2)),H(0x4b433b),cs.sh<0?-cs.sh*.7:0)},
 deimos:{detail:5,cr:[4,9,.2,.5],pot:[1.3,1.1,1.0],col:d=>mx(H(0x9a8d7e),H(0xb9ac9a),fbm(d.x*4,d.y*4,d.z*4,2))},
@@ -103,10 +107,12 @@ function cloudMesh(){const g=new THREE.IcosahedronGeometry(1,13),p=g.attributes.
   return new THREE.Mesh(gg,new THREE.MeshToonMaterial({color:0xffffff,gradientMap:TONE,transparent:true,opacity:.93}))}
 
 // ---------- ҷисмҳои хурд: спецификатсияи автоматӣ ----------
-const PAL={rock:[0x8d8378,0xb3a899],ice:[0xa9b6c0,0xd3dee6],dark:[0x4a4440,0x6e655d],red:[0x7a4c40,0xa9745f],tan:[0xa89478,0xd0bf9d]};
+const PAL={lava:[0x2a1410,0xff6a1a],ocean:[0x2a6fd6,0x86d0ff],gas:[0xd9a066,0xf5deb3],hotgas:[0xff8040,0xffd080],hotblue:[0x2a50ff,0x80b0ff],rock:[0x8d8378,0xb3a899],ice:[0xa9b6c0,0xd3dee6],dark:[0x4a4440,0x6e655d],red:[0x7a4c40,0xa9745f],tan:[0xa89478,0xd0bf9d]};
 const hashI=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 export function genSpec(d){const p=PAL[d.look]||PAL.rock,a=H(p[0]),b=H(p[1]),big=d.R>.45,h=hashI(d.id);
   let pot=null;if(Array.isArray(d.pot))pot=d.pot;else if(d.pot)pot=[1+((h%100)/100)*.5,1,.72+(((h>>7)%100)/100)*.3];
+  const gasy=['gas','hotgas','hotblue'].includes(d.look);
+  if(gasy)return{detail:12,cr:[0,1,.1,.2],pot:null,col:(dd)=>bands(dd.lat*4+(fbm(dd.x*3,dd.y*6,dd.z*3,3)-.5)*1.4,[a,b,mx(a,b,.5),b],.3)};
   return{detail:d.R>.7?9:d.R>.4?7:d.R>.2?5:4,cr:[big?20:9,h%97+3,.08,.3],pot,col:(dd,cs)=>mx(mx(mx(a,b,fbm(dd.x*4+h%7,dd.y*4,dd.z*4,3)),H(d.look==='ice'?0x7a8a96:0x26221e),cs.sh<0?-cs.sh*.55:0),H(0xffffff),d.look==='ice'&&cs.sh>0?cs.sh*.4:0)}}
 function mergeGeo(a,b){const g=new THREE.BufferGeometry();for(const k of['position','color']){const x=a.attributes[k].array,y=b.attributes[k].array,r=new Float32Array(x.length+y.length);r.set(x);r.set(y,x.length);g.setAttribute(k,new THREE.BufferAttribute(r,3))}g.computeVertexNormals();return g}
 // киштӣ
@@ -129,7 +135,9 @@ export function buildBody(id,dd){
     geo=lowPoly(sp.detail,colF,dispF,hashI(id)%97+3);
     if(dd&&dd.bilobe){const g2=lowPoly(sp.detail,colF,dispF,5),g1=geo;g1.scale(.62,.62,.58);g1.translate(-.5,0,0);g2.scale(.5,.5,.46);g2.translate(.58,0,0);geo=mergeGeo(g1,g2)}
   }
-  const mat=id==='sun'?new THREE.MeshBasicMaterial({vertexColors:true}):toon();
+  let mat;if(id==='sun'){mat=new THREE.MeshBasicMaterial({vertexColors:true});mat.onBeforeCompile=sh=>{sh.uniforms.uT=window.SUNU;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;uniform float uT;').replace('#include <opaque_fragment>','outgoingLight*=1.0+.2*sin(uT*.9+vP.x*14.+vP.y*11.)*sin(uT*.7+vP.z*13.-vP.x*9.);\n#include <opaque_fragment>')};mat.customProgramCacheKey=()=>'sunanim'}else mat=toon();
   const mesh=new THREE.Mesh(geo,mat);grp.add(mesh);extra.mesh=mesh;
   let ol=null;if(id!=='sun'){ol=outline(geo);grp.add(ol)}
   return {group:grp,mesh,ol,extra};

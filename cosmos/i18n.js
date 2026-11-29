@@ -45,6 +45,10 @@ export const UI={
   moonsW:'Моҳҳо|Yo\'ldoshlar|Спутники',tAst:'Астероид|Asteroid|Астероид',tProbe:'Киштии кайҳонӣ|Kosmik kema|Космический аппарат',tRegion:'Минтақа|Hudud|Область',fEcc:'Эксцентриситет|Ekssentrisitet|Эксцентриситет',
   fMass:'Масса|Massa|Масса',fDens:'Зичӣ|Zichlik|Плотность',fAtm:'Атмосфера|Atmosfera|Атмосфера',fDisc:'Кашф|Kashf etilgan|Открытие',fMission:'Миссия|Missiya|Миссия',fTempR:'Ҳарорат (диапазон)|Harorat (oraliq)|Температура (диапазон)',
   uKg:'кг|kg|кг',uDens:'г/см³|g/sm³|г/см³',tHypo:'Объекти фарзиявӣ|Faraziy jism|Гипотетический объект',tInter:'Байниситоравӣ|Yulduzlararo|Межзвёздный',grpInter:'Байниситоравӣ|Yulduzlararo jismlar|Межзвёздные объекты',grpHypo:'Фарзиявӣ ва таърихӣ|Faraziy va tarixiy|Гипотетические и исторические',
+  tNeb:'Туманнок|Tumanlik|Туманность',tCluster:'Хуша|Yulduz to\'dasi|Скопление',tGalaxy:'Галактика|Galaktika|Галактика',tBH:'Сӯрохии сиёҳ|Qora tuynuk|Чёрная дыра',tPulsar:'Пулсар|Pulsar|Пульсар',tQuasar:'Квазар|Kvazar|Квазар',tExo:'Экзосайёра|Ekzosayyora|Экзопланета',
+  grpStars:'Ситораҳо|Yulduzlar|Звёзды',grpNeb:'Туманнокҳо|Tumanliklar|Туманности',grpCl:'Хушаҳои ситора|Yulduz to\'dalari|Звёздные скопления',grpBH:'Сӯрохиҳои сиёҳ, пулсарҳо, квазарҳо|Qora tuynuklar, pulsarlar, kvazarlar|Чёрные дыры, пульсары, квазары',grpGal:'Галактикаҳо|Galaktikalar|Галактики',grpMW:'Роҳи Шир|Somon Yo\'li|Млечный Путь',grpStruct:'Сохторҳои азими Коинот|Koinotning yirik tuzilmalari|Крупные структуры Вселенной',
+  exoW:'Экзосайёраҳо|Ekzosayyoralar|Экзопланеты',fDistLy:'Масофа аз Офтоб|Quyoshdan masofa|Расстояние от Солнца',fSpec:'Спектр|Spektr|Спектр',fLum:'Равшанӣ|Yorqinlik|Светимость',fRs:'Радиус|Radius|Радиус',fMs:'Масса|Massa|Масса',fSizeLy:'Андоза|O\'lcham|Размер',fRe:'Радиус (Замин=1)|Radius (Yer=1)|Радиус (Земля=1)',fOrbAu:'Масофа аз ситора|Yulduzdan masofa|Расстояние от звезды',
+  uLy:'сол-рӯшноӣ|yorug\'lik yili|св. лет',uMLy:'млн сол-рӯшноӣ|mln yorug\'lik yili|млн св. лет',uBLy:'млрд сол-рӯшноӣ|mlrd yorug\'lik yili|млрд св. лет',uAu:'а.в.|AU|а.е.',uLs:'L☉|L☉|L☉',uRs:'R☉|R☉|R☉',uMs:'M☉|M☉|M☉',
   unk:'—|—|—'
 };
 export const U=k=>L(UI[k]);
