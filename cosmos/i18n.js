@@ -5,6 +5,11 @@ let cur='tg';try{const s=localStorage.getItem('cosmosLang');if(s&&IDX[s]!=null)c
 export const getLang=()=>cur;
 export function setLang(l){if(IDX[l]==null)return;cur=l;try{localStorage.setItem('cosmosLang',l)}catch(e){}document.documentElement.lang=l}
 // "тоҷикӣ|o'zbekcha|русский" -> матни забони ҷорӣ
+import {toUz} from './moons.js';
+// номҳои тоҷикӣ -> русӣ/ўзбекӣ (барои номи кашфкунандагон)
+const TJ={'ӣ':'и','Ӣ':'И','ӯ':'у','Ӯ':'У','ҷ':'дж','Ҷ':'Дж','ҳ':'х','Ҳ':'Х','қ':'к','Қ':'К','ғ':'г','Ғ':'Г'};
+export const tj2ru=s=>s.replace(/ ва /g,' & ').replace(/[ӣӢӯӮҷҶҳҲқҚғҒ]/g,c=>TJ[c]);
+export const personL=s=>{const r=tj2ru(s);return cur==='tg'?s.replace(/ ва /g,' ва '):cur==='ru'?r:toUz(r)};
 export const L=s=>{const p=s.split('|');return p[IDX[cur]]||p[0]};
 export const UI={
   title:'КОИНОТ|KOINOT|ВСЕЛЕННАЯ',
@@ -38,6 +43,8 @@ export const UI={
   retro:'(баръакс)|(teskari)|(обратно)',
   grpDwarf:'Сайёраҳои карлик|Mitti sayyoralar|Карликовые планеты',grpAst:'Астероидҳо|Asteroidlar|Астероиды',grpComets:'Кометаҳо|Kometalar|Кометы',grpProbes:'Киштиҳо|Kosmik kemalar|Аппараты',grpRegions:'Минтақаҳои калон|Yirik hududlar|Большие области',
   moonsW:'Моҳҳо|Yo\'ldoshlar|Спутники',tAst:'Астероид|Asteroid|Астероид',tProbe:'Киштии кайҳонӣ|Kosmik kema|Космический аппарат',tRegion:'Минтақа|Hudud|Область',fEcc:'Эксцентриситет|Ekssentrisitet|Эксцентриситет',
+  fMass:'Масса|Massa|Масса',fDens:'Зичӣ|Zichlik|Плотность',fAtm:'Атмосфера|Atmosfera|Атмосфера',fDisc:'Кашф|Kashf etilgan|Открытие',fMission:'Миссия|Missiya|Миссия',fTempR:'Ҳарорат (диапазон)|Harorat (oraliq)|Температура (диапазон)',
+  uKg:'кг|kg|кг',uDens:'г/см³|g/sm³|г/см³',tHypo:'Объекти фарзиявӣ|Faraziy jism|Гипотетический объект',tInter:'Байниситоравӣ|Yulduzlararo|Межзвёздный',grpInter:'Байниситоравӣ|Yulduzlararo jismlar|Межзвёздные объекты',grpHypo:'Фарзиявӣ ва таърихӣ|Faraziy va tarixiy|Гипотетические и исторические',
   unk:'—|—|—'
 };
 export const U=k=>L(UI[k]);
