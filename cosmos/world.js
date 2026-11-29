@@ -7,7 +7,7 @@ import {EXTRA_MOONS,EXTRA_AST,EXTRA_COMETS,EXTRA_INTER,HYPO,EXTRA_REGIONS,STREAM
 import {BOOK} from './bookfacts.js';
 import {COSMIC,COSMIC_REGIONS} from './cosmic.js';
 import {buildStar,buildBH,buildPulsar,buildNebula,buildCluster,buildGalaxy,buildQuasar,buildMilkyWay,buildCosmicWeb} from './cosmicbuild.js';
-import {LY,galToWorld} from './galaxy.js';
+import {LY,galToWorld,ecl} from './galaxy.js';
 const CB={star:buildStar,bh:buildBH,pulsar:buildPulsar,nebula:buildNebula,cluster:buildCluster,galaxy:buildGalaxy,quasar:buildQuasar};
 import {buildBody,buildProbe,cloudMesh,glow,glowTex,rayTex,ringMesh,toon,lowPoly,dW,AU} from './bodies.js';
 import {fbm,mx,ss,rng} from './noise.js';
@@ -21,7 +21,8 @@ export const farScene=new THREE.Scene(),cosmicRoot=new THREE.Group(),KFAR=1e12;f
 scene.add(new THREE.AmbientLight(0x8d86c8,1.0));
 export const sunLight=new THREE.PointLight(0xfff0d0,3.5,0,0);scene.add(sunLight);
 const lineMat=(c,o)=>new THREE.LineBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false});
-export function orb3(inc,Om,x,z){return new THREE.Vector3(x,0,z).applyAxisAngle(AX,inc*D2R).applyAxisAngle(AY,Om*D2R)}
+// эклиптика: lon аз +x ба +z меафзояд, широта +y; барои ҳамин майл ва гиреҳ бо аломати манфӣ
+export function orb3(inc,Om,x,z){return new THREE.Vector3(x,0,z).applyAxisAngle(AX,-inc*D2R).applyAxisAngle(AY,-Om*D2R)}
 function hypGeom(d){const e=d.hyp.e,a=Math.abs(d.hyp.q/(1-e)),Hm=Math.acosh((300/a+1)/e),Mm=e*Math.sinh(Hm)-Hm;return{e,a,Hm,Mm}}
 function hypAt(d,H){const{e,a}=hypGeom(d),r=a*(e*Math.cosh(H)-1),nu=2*Math.atan2(Math.sqrt(e+1)*Math.sinh(H/2),Math.sqrt(e-1)*Math.cosh(H/2));return{r,nu}}
 function hypPts(d){const g=hypGeom(d),pts=[],w=(d.w||0)*D2R;for(let i=0;i<=160;i++){const H=-g.Hm+2*g.Hm*i/160,p=hypAt(d,H),R=dW(p.r);pts.push(orb3(d.inc,d.Om||0,R*Math.cos(p.nu+w),R*Math.sin(p.nu+w)))}return pts}
@@ -65,10 +66,28 @@ for(const d of ALL){const b=BOOK[d.id];if(!b)continue;d.f=d.f||{};const f=d.f;
 // шумораи моҳҳо (аз китоб, 2026)
 const B_MOONS={jupiter:'≈101',saturn:'≈285–293',uranus:'29',neptune:'16'};
 for(const d of BODIES)if(B_MOONS[d.id])d.f.moonsTxt=B_MOONS[d.id];
+// ---------- вақти ҳақиқӣ: давраи воқеӣ, ҷойи ҳозираи сайёраҳо (аз унсурҳои J2000), гардиши воқеӣ ----------
+export const EPOCH_MS=Date.now(),EPOCH_D=(EPOCH_MS-Date.UTC(2000,0,1,12))/86400000,SD=86400;
+const PLN={mercury:[252.25,77.46,87.969],venus:[181.98,131.53,224.701],earth:[100.46,102.94,365.256],mars:[355.45,336.04,686.98],jupiter:[34.4,14.75,4332.59],saturn:[49.94,92.43,10759.22],uranus:[313.23,170.96,30688.5],neptune:[304.88,44.97,60182],pluto:[238.93,224.07,90560]};
+const m360=x=>((x%360)+360)%360;
+for(const d of [...BODIES,...DWARFS]){const t=PLN[d.id];if(!t)continue;const [L0,W,P]=t;d.vp=P*SD;d.ph=m360(L0+360*EPOCH_D/P-W)*D2R;d.w=m360(W-(d.Om||0))}
+{const mo=BODIES.find(x=>x.id==='moon');mo.ph=m360(218.316+13.176396*EPOCH_D)*D2R;mo.vp=27.3217*SD;mo.e=.0549}
+export const EARTH_GMST0=m360(280.46061837+360.98564736629*EPOCH_D)*D2R;
 // Теия ва Замини муқобил: ҳамон мадори Замин, фазаи дигар
 {const ea=BODIES.find(x=>x.id==='earth');for(const h of HYPO)if(h.phOff!=null){h.vp=ea.vp;h.ph=ea.ph+h.phOff;h.a=1;h.e=.0167}}
 for(const d of ALL){if(d.ph==null)d.ph=hh(d.id);if(d.a>0&&!d.vp)d.vp=40*Math.pow(Math.pow(d.a,1.5),.6);d.f=d.f||{};
   if(d.a>0&&d.f.dist==null&&d.type!=='probe'){d.f.dist=d.a*149.598;d.f.year=Math.pow(d.a,1.5)*365.25;d.f.ecc=d.e}}
+// давраҳо ва гардиши воқеӣ (сония)
+const PERX={dysnomia:15.8,hiiaka:49.5,namaka:18.3,mk2:12.4,vanth:9.54,weywot:12.4,dimorphos:.4958,dactyl:1.5,juno_probe:53};
+for(const d of ALL){if(PLN[d.id]||d.id==='moon')continue;
+  if(d.hyp)d.vp=6.3e8;else if(d.a>0&&d.type!=='probe')d.vp=Math.pow(d.a,1.5)*365.25*SD;else if(d.a>0)d.vp=Math.pow(d.a,1.5)*365.25*SD;
+  else if(d.orb){const per=(d.f&&d.f.per)||PERX[d.id];if(per)d.vp=per*SD}
+  const hs=hashN(d.id);
+  if(d.type==='planet'||d.type==='dwarf'||d.id==='sun'){const day=d.id==='earth'?23.9345:(d.f&&d.f.day);if(day)d.spin=(d.spin<0?-1:1)*day*3600}
+  else if(d.type==='asteroid'||d.type==='comet'||d.type==='hypo')d.spin=(4+hs%9)*3600}
+function hashN(t){let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+// ҷойи қутбҳо (RA°, Dec°) аз IAU
+const POLE={sun:[286.13,63.87],mercury:[281.01,61.45],venus:[272.76,67.16],earth:[0,90],mars:[317.68,52.89],jupiter:[268.06,64.5],saturn:[40.59,83.54],uranus:[257.31,-15.18],neptune:[299.36,43.46],pluto:[132.99,-6.16],moon:[266.86,65.64]};
 
 // ---------- сохтани ҷисмҳо ----------
 for(const d of ALL){
@@ -76,7 +95,7 @@ for(const d of ALL){
   const o={d,id:d.id,anchor:new THREE.Group(),body:new THREE.Group(),tilt:new THREE.Group(),spinG:new THREE.Group(),R:d.R,children:[],pos:new THREE.Vector3(),prevPos:new THREE.Vector3(),s:1};
   const b=d.type==='probe'?{group:buildProbe(),mesh:null,ol:null}:(typeof d.cosmic==='string'?{group:CB[d.cosmic](d),mesh:null,ol:null}:buildBody(d.id,d));o.mesh=b.mesh;o.ol=b.ol;
   if(d.pos&&!d.parent){o.fixed=true;o.pos.set(...d.pos);o.anchor.position.set(...d.pos)}
-  o.spinG.add(b.group);o.spinG.scale.setScalar(d.R);o.tilt.rotation.z=(d.tilt||0)*D2R;o.tilt.add(o.spinG);o.body.add(o.tilt);o.anchor.add(o.body);
+  o.spinG.add(b.group);o.spinG.scale.setScalar(d.R);if(POLE[d.id]){const pv=ecl(POLE[d.id][0]/15,POLE[d.id][1],1),l=Math.hypot(...pv);o.tilt.quaternion.setFromUnitVectors(AY,new THREE.Vector3(pv[0]/l,pv[1]/l,pv[2]/l))}else o.tilt.rotation.z=(d.tilt||0)*D2R;o.tilt.add(o.spinG);o.body.add(o.tilt);o.anchor.add(o.body);
   if(d.atm){const g=glow(d.atm[0],d.atm[1],d.atm[2],d.atm[3]);g.scale.setScalar(d.R*d.atm[1]);o.body.add(g)}
   if(d.clouds){o.clouds=cloudMesh();o.clouds.scale.setScalar(d.R);o.tilt.add(o.clouds)}
   if(d.rings===1){const rm=ringMesh(d.R*1.24,d.R*2.27,t=>{const s=.5+.5*Math.sin(t*90),n=.85+.15*Math.sin(t*37+2);let a=0,c=[.82,.74,.58];
@@ -94,7 +113,7 @@ for(const o of list)if(o.children.length)o.moonRange=Math.max(...o.children.map(
 export const orbitLines=new THREE.Group();scene.add(orbitLines);
 for(const o of list){const d=o.d;if(d.type==='region')continue;
   if(d.hyp){const pts=hypPts(d);const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lineMat(0xffa0e0,.5));o.orbitLine=l;orbitLines.add(l)}
-  else if(d.a){const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ellPts(d)),lineMat(d.type==='comet'?0x7fd0ff:d.type==='asteroid'?0xd0b080:d.type==='hypo'?0xa0c0ff:0x9a8cff,d.type==='planet'||d.type==='dwarf'?.28:.5));o.orbitLine=l;orbitLines.add(l)}
+  else if(d.a){const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ellPts(d)),lineMat(d.type==='comet'?0x7fd0ff:d.type==='asteroid'?0xd0b080:d.type==='hypo'?0xa0c0ff:0x9a8cff,d.type==='planet'||d.type==='dwarf'?.13:.4));o.orbitLine=l;orbitLines.add(l)}
   else if(d.orb){const pts=[],e=d.e||0;for(let i=0;i<=64;i++){const E=i/64*6.2832;pts.push(orb3(d.inc||0,0,d.orb*(Math.cos(E)-e),d.orb*Math.sqrt(1-e*e)*Math.sin(E)))}
     const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),lineMat(0xb8a8ff,.3));o.orbitLine=l;o.parent.anchor.add(l)}}
 // Офтоб: дурахш
@@ -114,7 +133,7 @@ export const belt=new THREE.Group();belt.userData.vp=90;scene.add(belt);
 belt.add(ringPoints(22000,AU*2.1,AU*3.3,AU*.5,5,0xcdbba0,1.4));
 belt.add(rocks(2600,7,(rr,p)=>{const a=rr()*6.2832;let r=AU*(2.15+rr()*1.1);while(inGap(r))r=AU*(2.15+rr()*1.1);const y=(rr()-.5)*AU*.25*rr();p.set(Math.cos(a)*r,y,Math.sin(a)*r)},40,600,[1,.9,.8]));
 export const trojRot=new THREE.Group();
-{const root=new THREE.Group(),mid=new THREE.Group();root.rotation.y=B.jupiter.d.Om*D2R;mid.rotation.x=B.jupiter.d.inc*D2R;root.add(mid);mid.add(trojRot);scene.add(root);
+{const root=new THREE.Group(),mid=new THREE.Group();root.rotation.y=-B.jupiter.d.Om*D2R;mid.rotation.x=-B.jupiter.d.inc*D2R;root.add(mid);mid.add(trojRot);scene.add(root);
   const R=dW(5.203),mk=(side)=>{const n=7000,rr=rng(11+side),pos=new Float32Array(n*3);for(let i=0;i<n;i++){const a=side*1.047+(rr()-.5)*.9,r=R+(rr()-.5)*AU*.5,y=(rr()-.5)*AU*.5;pos.set([Math.cos(a)*r,y,Math.sin(a)*r],i*3)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));return new THREE.Points(g,new THREE.PointsMaterial({size:1.4,sizeAttenuation:false,color:0xb8a48a,transparent:true,opacity:.8,depthWrite:false}))};
   trojRot.add(mk(1));trojRot.add(mk(-1))}
@@ -148,10 +167,11 @@ function place(o){const d=o.d;
   if(d.a){const w=(d.w||0)*D2R,M=d.ph+S.t/d.vp*6.2832,E=kepler(((M%6.2832)+6.2832)%6.2832,d.e),nu=2*Math.atan2(Math.sqrt(1+d.e)*Math.sin(E/2),Math.sqrt(1-d.e)*Math.cos(E/2)),r=d.a*(1-d.e*Math.cos(E)),R=dW(r);
     o.anchor.position.copy(orb3(d.inc,d.Om||0,R*Math.cos(nu+w),R*Math.sin(nu+w)));o.nu=nu;o.rAU=r}
   else if(d.orb){const e=d.e||0,M=(d.retro?-1:1)*(d.ph+S.t/d.vp*6.2832),E=kepler(((M%6.2832)+6.2832)%6.2832,e);o.anchor.position.copy(orb3(d.inc||0,0,d.orb*(Math.cos(E)-e),d.orb*Math.sqrt(1-e*e)*Math.sin(E)));if(d.tidal)o.spinG.rotation.y=M+1.57}
-  if(!d.tidal&&d.spin)o.spinG.rotation.y=S.t/d.spin*6.2832}
+  if(!d.tidal&&d.spin)o.spinG.rotation.y=S.t/d.spin*6.2832;
+  if(o.id==='earth')o.spinG.rotation.y=Math.PI/2+EARTH_GMST0+S.t/86164.1*6.2832}
 export function placeNow(o){if(o.parent)placeNow(o.parent);place(o);o.anchor.updateWorldMatrix(true,false);o.pos.setFromMatrixPosition(o.anchor.matrixWorld)}
 export function updateWorld(){for(const o of list)o.prevPos.copy(o.pos);trojRot.rotation.y=-(B.jupiter.nu||0);for(const o of list)if(!o.hidden)place(o);scene.updateMatrixWorld();for(const o of list)if(!o.fixed&&!o.hidden){if(o.far)o.pos.copy(o.parent.pos).add(o.anchor.position);else o.pos.setFromMatrixPosition(o.anchor.matrixWorld)}tails();
-  for(const o of list)if(o.clouds)o.clouds.rotation.y=S.t*.045;
+  for(const o of list)if(o.clouds)o.clouds.rotation.y=S.t*1.2e-5;
   belt.rotation.y=S.t/belt.userData.vp*6.2832*.9;B.sun.rays.material.rotation=S.t*.05;sunLight.position.copy(B.sun.pos)}
 
 // ---------- ҳаҷми намоишӣ: андозаи ҳақиқӣ, вале аз дур каме калонтар (ҳадди ақал ~нуқта) ----------
@@ -195,7 +215,7 @@ export const mw=buildMilkyWay();cosmicRoot.add(mw);
   shell(300000*LY,0xa07aff,[1,1,.8],galToWorld(0,0,0),.05);     // ҳалои модаи сиёҳ
   shell(11000*LY,0xd070ff,[1,1,1.25],galToWorld(0,0,14000*LY),.1);shell(11000*LY,0xd070ff,[1,1,1.25],galToWorld(0,0,-14000*LY),.1)} // ҳубобҳои Ферми
 // саҳнаи дур: тести чуқурӣ лозим нест (қабати наздик ҳамеша болост)
-cosmicRoot.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>{m.depthTest=false})});
+cosmicRoot.traverse(o=>{if(o.material){if(o.userData&&o.userData.ol)o.material=o.material.clone();[].concat(o.material).forEach(m=>{m.depthTest=false})}});
 // ---------- суръат: ҷисмҳои статикӣ матритсаро нав намекунанд ----------
 {const dyn=new Set([sky,sunLight,belt,trojRot,scene]);for(const o of list){dyn.add(o.anchor);if(o.body){dyn.add(o.body);dyn.add(o.spinG)}if(o.clouds)dyn.add(o.clouds)}
   B.sun.sunSp.forEach(x=>dyn.add(x));

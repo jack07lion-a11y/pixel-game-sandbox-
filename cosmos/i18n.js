@@ -12,7 +12,7 @@ export const tj2ru=s=>s.replace(/ ва /g,' & ').replace(/[ӣӢӯӮҷҶҳҲқҚ�
 export const personL=s=>{const r=tj2ru(s);return cur==='tg'?s.replace(/ ва /g,' ва '):cur==='ru'?r:toUz(r)};
 export const L=s=>{const p=s.split('|');return p[IDX[cur]]||p[0]};
 export const UI={
-  title:'КОИНОТ|KOINOT|ВСЕЛЕННАЯ',
+  title:'ЯК РӮЗ ДАР КОИНОТ|KOINOTDA BIR KUN|ОДИН ДЕНЬ ВО ВСЕЛЕННОЙ',
   sub:'Сайри бузург|Buyuk sayohat|Большое путешествие',
   menu:'Рӯйхат|Ro\'yxat|Список',
   all:'Ҳама|Hammasi|Всё',
@@ -49,6 +49,7 @@ export const UI={
   grpStars:'Ситораҳо|Yulduzlar|Звёзды',grpNeb:'Туманнокҳо|Tumanliklar|Туманности',grpCl:'Хушаҳои ситора|Yulduz to\'dalari|Звёздные скопления',grpBH:'Сӯрохиҳои сиёҳ, пулсарҳо, квазарҳо|Qora tuynuklar, pulsarlar, kvazarlar|Чёрные дыры, пульсары, квазары',grpGal:'Галактикаҳо|Galaktikalar|Галактики',grpMW:'Роҳи Шир|Somon Yo\'li|Млечный Путь',grpStruct:'Сохторҳои азими Коинот|Koinotning yirik tuzilmalari|Крупные структуры Вселенной',
   exoW:'Экзосайёраҳо|Ekzosayyoralar|Экзопланеты',fDistLy:'Масофа аз Офтоб|Quyoshdan masofa|Расстояние от Солнца',fSpec:'Спектр|Spektr|Спектр',fLum:'Равшанӣ|Yorqinlik|Светимость',fRs:'Радиус|Radius|Радиус',fMs:'Масса|Massa|Масса',fSizeLy:'Андоза|O\'lcham|Размер',fRe:'Радиус (Замин=1)|Radius (Yer=1)|Радиус (Земля=1)',fOrbAu:'Масофа аз ситора|Yulduzdan masofa|Расстояние от звезды',
   uLy:'сол-рӯшноӣ|yorug\'lik yili|св. лет',uMLy:'млн сол-рӯшноӣ|mln yorug\'lik yili|млн св. лет',uBLy:'млрд сол-рӯшноӣ|mlrd yorug\'lik yili|млрд св. лет',uAu:'а.в.|AU|а.е.',uLs:'L☉|L☉|L☉',uRs:'R☉|R☉|R☉',uMs:'M☉|M☉|M☉',
+  tm0:'воқеӣ|real vaqt|реальное',tm1:'1 дақ/с|1 daq/s|1 мин/с',tm2:'1 соат/с|1 soat/s|1 ч/с',tm3:'1 рӯз/с|1 kun/s|1 сут/с',tm4:'1 ҳафта/с|1 hafta/s|1 нед/с',tm5:'1 моҳ/с|1 oy/s|1 мес/с',tm6:'1 сол/с|1 yil/s|1 год/с',tmP:'таваққуф|to\'xtatilgan|пауза',
   unk:'—|—|—'
 };
 export const U=k=>L(UI[k]);

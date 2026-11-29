@@ -10,6 +10,10 @@ const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();
 export const MAXD=1e23;
+// қаҳрамон бо андозаи ҳақиқӣ: ≈1,9 метр (1 воҳид = 1000 км) — дар саҳнаи алоҳида бо масштаби KH кашида мешавад
+export const HERO_SCALE=1.4e-6,KH=1/HERO_SCALE;
+export const heroScene=new THREE.Scene(),heroCam=new THREE.PerspectiveCamera(50,1,.02,1e5);heroScene.add(heroCam);heroScene.add(new THREE.AmbientLight(0x9a98d8,1.1));
+const heroSun=new THREE.DirectionalLight(0xfff0d0,3.2);heroScene.add(heroSun);
 export const LV=[.1,.4,1.5,6,25];
 export const focusDistFor=o=>{const t=o.d.type;if(o.id==='sun')return o.R*9;if(o.d.fk)return o.R*o.d.fk;if(t==='region')return o.d.dist;
   if(t==='comet')return Math.max(o.R*8,Math.min((o.tailL||0)*.5,1.5e4));return Math.max((o.ringR||o.R)*3.4,o.R*4.2)};
@@ -27,12 +31,15 @@ export function overview(){const sun=B.sun;S.focus='sun';S.auto=false;if(S.mode=
 export function zoom(f){const o=B[S.focus];S.distGoal=cl(S.distGoal*f,minDistFor(o),MAXD);if(S.tw)S.tw.d1=cl(S.tw.d1*f,minDistFor(o),MAXD)}
 export function setMode(m){if(S.mode===m)return;S.mode=m;document.body.dataset.mode=m;
   if(m==='fly'){const o=B[S.focus],cam=hooks.camera;H.pos.copy(cam.position);H.vel.set(0,0,0);
-    const to=tmp.copy(o.pos).sub(H.pos);H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(cl(to.y/(to.length()||1),-1,1));hero.visible=true;H.scale=Math.max(1e-3,to.length()*.03);S.tw=null}
+    const to=tmp.copy(o.pos).sub(H.pos);H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(cl(to.y/(to.length()||1),-1,1));hero.visible=true;H.scale=HERO_SCALE;S.tw=null}
   else{hero.visible=false;if(heroX.trail)heroX.trail.visible=false;if(heroX.lines)heroX.lines.visible=false}hooks.mode(m)}
 
 // ---------- ҳар кадр ----------
 let _lines=false;
-export function update(dt,camera){if(!_lines&&heroX.lines){camera.add(heroX.lines);_lines=true}
+export function updateHeroPass(camera){if(!hero.visible)return;heroCam.aspect=camera.aspect;heroCam.quaternion.copy(camera.quaternion);heroCam.position.set(0,0,0);heroCam.updateMatrixWorld();heroCam.matrixWorldInverse.copy(heroCam.matrixWorld).invert();
+  hero.position.copy(H.pos).sub(camera.position).multiplyScalar(KH);hero.scale.setScalar(1);hero.updateMatrixWorld(true);heroX.trail.position.copy(hero.position);
+  heroSun.position.copy(B.sun.pos).sub(H.pos).normalize().multiplyScalar(10);heroScene.updateMatrixWorld(true)}
+export function update(dt,camera){if(!_lines&&heroX.lines){heroCam.add(heroX.lines);_lines=true}
   if(S.mode==='look'){const o=B[S.focus];const now=performance.now()/1000;
     if(S.tw){const tw=S.tw,u=cl((now-tw.t0)/tw.dur,0,1),e=ease(u);S.tgt.copy(tw.from).lerp(B[tw.id].pos,e);S.dist=Math.exp(Math.log(tw.d0)+(Math.log(tw.d1)-Math.log(tw.d0))*e);
       if(S.auto&&S.focus!=='sun')autoAlign(o,dt,3.2);if(u>=1){S.tw=null;S.dist=tw.d1;hooks.arrive(o)}}
@@ -48,17 +55,17 @@ function autoAlign(o,dt,rate){const dx=B.sun.pos.x-o.pos.x,dz=B.sun.pos.z-o.pos.
 export const hero=new THREE.Group();
 function flyUpdate(dt,camera){let best=null,bd=1e30;
   for(const o of list){if(o.d.type==='region'||o.d.nonsolid||!o.anchor.visible)continue;const dd=H.pos.distanceTo(o.pos)-o.R;if(dd<bd){bd=dd;best=o}}
-  const dN=Math.max(bd,1e-5),hs=cl(dN*.04,2e-4,2e6);H.scale+=(hs-H.scale)*(1-Math.exp(-dt*4));
+  const dN=Math.max(bd,1e-5);H.scale=HERO_SCALE;
   const base=Math.max(dN,1e-4)*.9,sp=base*LV[H.lvl]*(keys.Shift?3:1),
     f=new THREE.Vector3(-Math.sin(H.yaw)*Math.cos(H.pitch),Math.sin(H.pitch),-Math.cos(H.yaw)*Math.cos(H.pitch)),r=new THREE.Vector3(Math.cos(H.yaw),0,-Math.sin(H.yaw));
   const mz=(keys.w?1:0)-(keys.s?1:0)+joy.y,mxx=(keys.d?1:0)-(keys.a?1:0)+joy.x,my=(keys.e?1:0)-(keys.q?1:0);
   const want=f.clone().multiplyScalar(mz*sp).addScaledVector(r,mxx*sp).addScaledVector(AY,my*sp);H.vel.lerp(want,1-Math.exp(-dt*5));H.pos.addScaledVector(H.vel,dt);
   // планеты ҳаракаткунанда: қаҳрамон бо ҷисми наздик мерасад (ба он «часпидан» бе тапиш)
   if(best&&bd<best.R*6)H.pos.add(tmp2.copy(best.pos).sub(best.prevPos||best.pos));
-  for(const o of list){if(o.d.type==='region'||o.d.nonsolid||o.d.type==='probe'||!o.anchor.visible)continue;const dv=tmp.copy(H.pos).sub(o.pos),l=dv.length(),m=o.R*1.003+H.scale*.35;if(l<m){H.pos.copy(o.pos).addScaledVector(dv.normalize(),m);H.vel.multiplyScalar(.6)}}
-  hero.position.copy(H.pos);hero.scale.setScalar(H.scale);hero.quaternion.setFromEuler(new THREE.Euler(H.pitch,H.yaw,0,'YXZ'));
+  for(const o of list){if(o.d.type==='region'||o.d.nonsolid||o.d.type==='probe'||!o.anchor.visible)continue;const dv=tmp.copy(H.pos).sub(o.pos),l=dv.length(),m=o.R+H.scale*3;if(l<m){H.pos.copy(o.pos).addScaledVector(dv.normalize(),m);H.vel.multiplyScalar(.6)}}
+  hero.quaternion.setFromEuler(new THREE.Euler(H.pitch,H.yaw,0,'YXZ'));
   const spd=H.vel.length();heroAnim(dt,spd,sp,camera);
-  camera.position.copy(H.pos).addScaledVector(f,-1.9*H.scale).addScaledVector(AY,.55*H.scale);camera.lookAt(tmp.copy(H.pos).addScaledVector(f,3*H.scale));
+  camera.position.copy(H.pos).addScaledVector(f,-4.5*H.scale).addScaledVector(AY,1.1*H.scale);camera.lookAt(tmp.copy(H.pos).addScaledVector(f,5*H.scale));
   if(best){hooks.near(best,bd)}H.speedKms=spd*1000;H.nearest=best;H.dN=bd}
 // ---------- модели қаҳрамон (Ҷасурбек): сабки мултфилмӣ, парвози Супермен ----------
 const heroX={};
@@ -84,25 +91,24 @@ const heroX={};
   const bolt=new THREE.Mesh(new THREE.ShapeGeometry(bs),new THREE.MeshBasicMaterial({color:0xffe14a,side:THREE.DoubleSide}));bolt.rotation.x=-Math.PI/2;bolt.position.set(0,.065,.2);g.add(bolt);
   // нури гирдогирд
   const aura=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0x6ab0ff,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55}));aura.scale.set(1.4,1.4,1);aura.position.z=.5;g.add(aura);
-  hero.add(g);hero.visible=false;scene.add(hero);heroX.g=g;heroX.cape=cape;heroX.base=base;heroX.aura=aura;
+  hero.add(g);hero.visible=false;heroScene.add(hero);heroX.g=g;heroX.cape=cape;heroX.base=base;heroX.aura=aura;
   // думи нурӣ (нуқтаҳо бо кӯҳна шудан хира мешаванд)
   const N=90,tp=new Float32Array(N*3),tc=new Float32Array(N*3);const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(tp,3));tg.setAttribute('color',new THREE.BufferAttribute(tc,3));
-  const trail=new THREE.Points(tg,new THREE.PointsMaterial({size:3.2,sizeAttenuation:false,vertexColors:true,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));trail.frustumCulled=false;scene.add(trail);heroX.trail=trail;heroX.hist=new Float64Array(N*3);heroX.N=N;heroX.acc=0;
+  const trail=new THREE.Points(tg,new THREE.PointsMaterial({size:3.2,sizeAttenuation:false,vertexColors:true,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));trail.frustumCulled=false;heroScene.add(trail);heroX.trail=trail;heroX.hist=new Float64Array(N*3);heroX.N=N;heroX.acc=0;
   // хатҳои суръат (дар назди камера)
   const L=70,lp=new Float32Array(L*6),seed=[];for(let i=0;i<L;i++){const a=Math.random()*6.2832,r=.5+Math.random()*4.5;seed.push([Math.cos(a)*r,Math.sin(a)*r,Math.random()])}
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(lp,3));
   const lines=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xcfe4ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));lines.frustumCulled=false;heroX.lines=lines;heroX.seed=seed;heroX.L=L})();
-function heroAnim(dt,spd,sp,camera){const t=performance.now()/1000,v=cl(spd/(H.scale*5+1e-12),0,1),amp=.05+.16*v;
+function heroAnim(dt,spd,sp,camera){const t=performance.now()/1000,v=cl(Math.log10(Math.max(spd*1000,1)/5)/6,0,1),amp=.05+.16*v;
   const pa=heroX.cape.geometry.attributes.position,b=heroX.base;
   for(let i=0;i<pa.count;i++){const x=b[i*3],z=b[i*3+2],k=(z+.4)/.78;pa.array[i*3+1]=Math.sin(k*9-t*10)*amp*k+Math.sin(x*14+t*6)*.012*k;pa.array[i*3]=x*(1+.25*k*(1-v*.6));pa.array[i*3+2]=z*(1+v*.35)}
   pa.needsUpdate=true;heroX.g.position.y=Math.sin(t*1.6)*.012;heroX.aura.material.opacity=.08+.3*v;heroX.aura.scale.setScalar(.9+v*1.4);
   // думи нурӣ
   heroX.acc+=dt;const h=heroX.hist,N=heroX.N;if(heroX.acc>.03){heroX.acc=0;h.copyWithin(3,0,(N-1)*3);h[0]=H.pos.x;h[1]=H.pos.y;h[2]=H.pos.z}
-  const tp=heroX.trail.geometry.attributes.position.array,tc=heroX.trail.geometry.attributes.color.array;heroX.trail.position.copy(H.pos);
-  for(let i=0;i<N;i++){tp[i*3]=h[i*3]-H.pos.x;tp[i*3+1]=h[i*3+1]-H.pos.y;tp[i*3+2]=h[i*3+2]-H.pos.z;const f=(1-i/N)*v;tc[i*3]=f*1;tc[i*3+1]=f*.75;tc[i*3+2]=f*.4+(i/N)*.2*v}
+  const tp=heroX.trail.geometry.attributes.position.array,tc=heroX.trail.geometry.attributes.color.array;  for(let i=0;i<N;i++){tp[i*3]=(h[i*3]-H.pos.x)*KH;tp[i*3+1]=(h[i*3+1]-H.pos.y)*KH;tp[i*3+2]=(h[i*3+2]-H.pos.z)*KH;const f=(1-i/N)*v;tc[i*3]=f*1;tc[i*3+1]=f*.75;tc[i*3+2]=f*.4+(i/N)*.2*v}
   heroX.trail.geometry.attributes.position.needsUpdate=true;heroX.trail.geometry.attributes.color.needsUpdate=true;heroX.trail.visible=hero.visible&&v>.03;
   // хатҳои суръат
-  const lp=heroX.lines.geometry.attributes.position.array,sd=heroX.seed,len=.5+5*v,sc=H.scale;heroX.lines.material.opacity=.4*v*cl((v-.15)*3,0,1);heroX.lines.visible=hero.visible&&v>.15;
+  const lp=heroX.lines.geometry.attributes.position.array,sd=heroX.seed,len=.5+5*v,sc=1;heroX.lines.material.opacity=.4*v*cl((v-.15)*3,0,1);heroX.lines.visible=hero.visible&&v>.15;
   for(let i=0;i<heroX.L;i++){const z=-1.5-((sd[i][2]*30+t*(6+v*40))%30);lp.set([sd[i][0]*sc,sd[i][1]*sc,z*sc,sd[i][0]*sc,sd[i][1]*sc,(z-len)*sc],i*6)}
   heroX.lines.geometry.attributes.position.needsUpdate=true}
 // ---------- ворудот: ангушт/муш/клавиатура ----------

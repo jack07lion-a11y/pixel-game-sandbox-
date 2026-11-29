@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="tg"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Коинот · Koinot · Вселенная</title>
+<title>Як рӯз дар коинот</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Коинот"><meta name="theme-color" content="#05030f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Як рӯз дар коинот"><meta name="theme-color" content="#05030f">
 <script type="importmap">{"imports":{"three":"./cosmos/three.module.min.js"}}</script>
 <style>
 :root{--bg:#000;--glass:rgba(24,16,56,.62);--line:rgba(190,170,255,.22);--ac:#ffcf4a;--tx:#f4efff;--mu:#b9acdf;--safe:env(safe-area-inset-top,0px)}
@@ -40,6 +40,7 @@ button.tb.on{background:var(--ac);color:#2a1a00}
 #hint{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:11px;color:var(--mu);background:rgba(10,6,28,.5);padding:5px 12px;border-radius:99px;max-width:min(520px,44vw);text-align:center;pointer-events:none}
 #time{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center}
 #toast{position:fixed;left:50%;top:calc(70px + var(--safe));transform:translateX(-50%) translateY(-20px);background:rgba(30,160,90,.92);color:#fff;font:700 13px system-ui;padding:8px 16px;border-radius:99px;opacity:0;transition:.4s;pointer-events:none;z-index:9}#toast.on{opacity:1;transform:translateX(-50%)}
+#date{font-size:11px;color:var(--mu);background:rgba(10,6,28,.5);padding:5px 10px;border-radius:99px}
 #fps{position:fixed;right:14px;top:calc(62px + var(--safe));font-size:10px;color:var(--mu);opacity:.5}
 #joy{position:fixed;left:26px;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);display:none;touch-action:none;z-index:3}
 #joyk{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,207,74,.75)}
@@ -55,7 +56,7 @@ body[data-mode=fly] #joy{display:block}body[data-mode=fly] #fh{display:flex}body
 <div id="fps"></div><div id="toast"></div>
 <div id="card"></div><button id="info" class="tb">ⓘ</button><div id="ann"></div>
 <div id="hint"></div>
-<div id="time"><button id="tm" class="tb">×1</button></div>
+<div id="time"><span id="date"></span><button id="tm" class="tb">⏱</button></div>
 <div id="fh" class="glass"><span id="near"></span></div>
 <div id="sp"><button id="up" class="tb">▲</button><b id="spd" style="font-size:13px">×3</b><button id="dn" class="tb">▼</button></div>
 <div id="joy"><div id="joyk"></div></div>

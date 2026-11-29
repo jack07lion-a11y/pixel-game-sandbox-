@@ -14,7 +14,7 @@ export function initUI(c){camera=c;
   document.querySelectorAll('.lg').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);applyLang()});
   $('#menuBtn').onclick=()=>$('#drawer').classList.toggle('open');$('#closeD').onclick=()=>$('#drawer').classList.remove('open');
   $('#ov').onclick=cam.overview;$('#fly').onclick=()=>cam.setMode(S.mode==='fly'?'look':'fly');
-  $('#tm').onclick=()=>{const M=[0,1,4,16,64,256];let i=M.indexOf(S.paused?0:S.mul);i=(i+1)%M.length;S.mul=M[i];S.paused=S.mul===0;syncUI()};
+  $('#tm').onclick=()=>{let i=S.paused?TIMES.length:TIMES.findIndex(t=>t[0]===S.mul);i=(i+1)%(TIMES.length+1);if(i===TIMES.length){S.paused=true}else{S.paused=false;S.mul=TIMES[i][0]}syncUI()};
   $('#up').onclick=()=>H.lvl=Math.min(cam.LV.length-1,H.lvl+1);$('#dn').onclick=()=>H.lvl=Math.max(0,H.lvl-1);
   $('#info').onclick=()=>{S.cardOpen=!S.cardOpen;showCard()};
   cam.hooks.changed=o=>{refreshCard();buildMenu();markLabels();S.cardOpen=true;showCard()};
@@ -98,8 +98,9 @@ export function buildMenu(){const dr=$('#list');let h='';
   grp('grpSun',o=>o.id==='sun');grp('grpPlanets',o=>o.d.type==='planet');grp('grpDwarf',o=>o.d.type==='dwarf');grp('grpAst',o=>o.d.type==='asteroid');grp('grpComets',o=>o.d.type==='comet'&&!o.d.inter);grp('grpInter',o=>o.d.inter);grp('grpHypo',o=>o.d.type==='hypo');grp('grpProbes',o=>o.d.type==='probe');grp('grpRegions',o=>o.d.type==='region'&&!o.d.cosmic);
   grp('grpStars',o=>o.d.far&&o.d.type==='star');grp('grpNeb',o=>o.d.type==='nebula');grp('grpCl',o=>o.d.type==='cluster');grp('grpBH',o=>['bh','pulsar','quasar'].includes(o.d.type));grp('grpGal',o=>o.d.type==='galaxy');grp('grpMW',o=>o.d.type==='region'&&o.d.cosmic&&/^(arm|orionspur|mw|fermi|darkhalo)/.test(o.id));grp('grpStruct',o=>o.d.type==='region'&&o.d.cosmic&&!/^(arm|orionspur|mw|fermi|darkhalo)/.test(o.id));
   dr.innerHTML=h;dr.querySelectorAll('.it').forEach(b=>b.onclick=()=>{cam.focus(b.dataset.id);$('#drawer').classList.remove('open')})}
+const TIMES=[[1,'tm0'],[60,'tm1'],[3600,'tm2'],[86400,'tm3'],[604800,'tm4'],[2629800,'tm5'],[31557600,'tm6']];
 export function syncUI(){$('#fly').classList.toggle('on',S.mode==='fly');$('#fly').textContent='🦸 '+(S.mode==='fly'?L(UI.look):L(UI.fly));
-  $('#tm').textContent=S.paused||S.mul===0?'⏸':'×'+S.mul;document.querySelectorAll('.lg').forEach(b=>b.classList.toggle('on',b.dataset.l===getLang()))}
+  {const T=TIMES.find(t=>t[0]===S.mul);$('#tm').textContent='⏱ '+(S.paused||!T?L(UI.tmP):L(UI[T[1]]))}document.querySelectorAll('.lg').forEach(b=>b.classList.toggle('on',b.dataset.l===getLang()))}
 export function applyLang(){$('#t1').textContent=L(UI.title);$('#t2').textContent=L(UI.sub);$('#menuBtn').textContent='☰ '+L(UI.menu);$('#ov').textContent='🌌 '+L(UI.system);
   $('#hint').textContent=L(S.mode==='fly'?UI.hintFly:UI.hint);refreshCard();buildMenu();syncUI();markLabels();showCard();
   for(const o of list){const el=labels[o.id];el.textContent=L(o.d.n);o.lbW=Math.min(200,el.textContent.length*7+18)}}
