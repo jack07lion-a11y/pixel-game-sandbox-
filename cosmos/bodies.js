@@ -5,7 +5,8 @@ import {isLand,nearLand,DESERTS,MOUNTS} from './earthmap.js';
 
 export const D2R=Math.PI/180;
 // масофаи фишурда (AU -> воҳиди ҷаҳон)
-export const dW=a=>18+22*Math.pow(a,.6);
+export const AU=149597.87; // 1 воҳид = 1000 км (масштаби ҳақиқӣ)
+export const dW=a=>a*AU;
 const TONE=(()=>{const d=new Uint8Array([90,170,225,255]);const t=new THREE.DataTexture(d,4,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
 const lin=c=>[Math.pow(c[0],2.2),Math.pow(c[1],2.2),Math.pow(c[2],2.2)];
 
@@ -22,7 +23,7 @@ export function lowPoly(detail,colFn,dispFn,seed=1){
   g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g}
 export const toon=(extra={})=>new THREE.MeshToonMaterial(Object.assign({vertexColors:true,gradientMap:TONE},extra));
 const OUT=new THREE.MeshBasicMaterial({color:0x140c2e,side:THREE.BackSide});
-export function outline(geo,s=1.035){const m=new THREE.Mesh(geo,OUT);m.scale.setScalar(s);return m}
+export function outline(geo,s=1.035){const m=new THREE.Mesh(geo,OUT);m.scale.setScalar(s);m.userData.ol=1;return m}
 // атмосфера (Френел)
 export function glow(color,scale=1.18,pw=2.6,k=1.2){
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(color)},p:{value:pw},k:{value:k}},
@@ -130,7 +131,7 @@ export function buildBody(id,dd){
   }
   const mat=id==='sun'?new THREE.MeshBasicMaterial({vertexColors:true}):toon();
   const mesh=new THREE.Mesh(geo,mat);grp.add(mesh);extra.mesh=mesh;
-  if(id!=='sun')grp.add(outline(geo));
-  return {group:grp,mesh,extra};
+  let ol=null;if(id!=='sun'){ol=outline(geo);grp.add(ol)}
+  return {group:grp,mesh,ol,extra};
 }
 export {SPECS,cloudMesh};

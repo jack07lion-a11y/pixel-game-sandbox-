@@ -19,7 +19,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:
 #tools{position:fixed;right:12px;top:calc(10px + var(--safe));display:flex;gap:8px}
 button.tb{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);color:var(--tx);font:700 13px inherit;font-family:inherit;border-radius:14px;padding:10px 13px;cursor:pointer}
 button.tb.on{background:var(--ac);color:#2a1a00}
-#card{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 24px));max-height:56vh;overflow:auto;padding:14px 16px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:18px;touch-action:pan-y}
+#card{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 24px));max-height:56vh;overflow:auto;padding:8px 16px 14px;transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .35s;will-change:transform;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:18px;touch-action:pan-y}
+#card.open{transform:none;opacity:1;pointer-events:auto}.grab{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.3);margin:2px auto 8px;cursor:pointer}
+#info{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:none}
+#ann{position:fixed;left:0;top:0;z-index:4;pointer-events:none;font:800 30px/1 ui-rounded,system-ui,sans-serif;color:#fff;text-shadow:0 2px 14px rgba(120,90,255,.9),0 0 3px #000;letter-spacing:.04em;opacity:0;white-space:nowrap;will-change:transform,opacity}
+#ann.go{animation:annf 3.2s ease both}@keyframes annf{0%{opacity:0;filter:blur(8px)}16%{opacity:1;filter:blur(0)}72%{opacity:1}100%{opacity:0;filter:blur(4px)}}
 #card h2{margin:4px 0 6px;font-size:24px}#card p{margin:0 0 10px;font-size:13px;line-height:1.45;color:#e2d9ff}
 .chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,207,74,.18);color:var(--ac);padding:3px 9px;border-radius:99px}
 .rows{display:grid;gap:3px;margin-bottom:10px}.row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed rgba(190,170,255,.14)}.row span{color:var(--mu)}
@@ -32,19 +36,20 @@ button.tb.on{background:var(--ac);color:#2a1a00}
 .it{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--tx);font:600 14px inherit;font-family:inherit;padding:9px 12px;border-radius:10px;cursor:pointer}.it.on{background:rgba(255,207,74,.2);color:var(--ac)}
 #hint{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:11px;color:var(--mu);background:rgba(10,6,28,.5);padding:5px 12px;border-radius:99px;max-width:min(520px,44vw);text-align:center;pointer-events:none}
 #time{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center}
-#fps{position:fixed;right:14px;top:calc(62px + var(--safe));font-size:10px;color:var(--mu);opacity:.7}
+#fps{position:fixed;right:14px;top:calc(62px + var(--safe));font-size:10px;color:var(--mu);opacity:.5}
 #joy{position:fixed;left:26px;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);display:none;touch-action:none;z-index:3}
 #joyk{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,207,74,.75)}
 #fh{position:fixed;left:50%;top:calc(14px + var(--safe));transform:translateX(-50%);display:none;padding:7px 14px;font-size:12px;text-align:center;gap:10px;align-items:center}
 #sp{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;gap:6px;align-items:center}
-body[data-mode=fly] #joy{display:block}body[data-mode=fly] #fh{display:flex}body[data-mode=fly] #sp{display:flex}body[data-mode=fly] #card{display:none}
+body[data-mode=fly] #joy{display:block}body[data-mode=fly] #fh{display:flex}body[data-mode=fly] #sp{display:flex}
 @media(max-width:640px){#t2{display:none}#hint{display:none}#card{max-height:44vh}}
+@media(max-height:450px){#card{max-height:50vh;width:min(300px,50vw)}#card h2{font-size:20px}#card p{font-size:12px}}
 </style></head><body data-mode="look">
 <canvas id="c"></canvas><div id="labels"></div>
 <div id="top" class="glass"><div><div id="t1">КОИНОТ</div><div id="t2"></div></div><div id="langs"></div></div>
 <div id="tools"><button id="ov" class="tb"></button><button id="fly" class="tb"></button><button id="menuBtn" class="tb"></button></div>
 <div id="fps"></div>
-<div id="card"></div>
+<div id="card"></div><button id="info" class="tb">ⓘ</button><div id="ann"></div>
 <div id="hint"></div>
 <div id="time"><button id="tm" class="tb">×1</button></div>
 <div id="fh" class="glass"><span id="near"></span></div>

@@ -21,14 +21,14 @@ export const DWARFS=[
  D('ixion','Иксион',39.5,.24,19.6,71,300,.6,650,'red',{uz:'Iksion'})
 ];
 export const DW_MOONS=[
- {id:'dysnomia',parent:'eris',orb:3.1,vp:9,ru:'Дисномия',diam:700,R:.3,look:'dark'},
- {id:'hiiaka',parent:'haumea',orb:3.4,vp:8,ru:'Хииака',diam:320,R:.25,look:'ice'},
- {id:'namaka',parent:'haumea',orb:2.3,vp:5,ru:'Намака',diam:170,R:.2,look:'ice'},
- {id:'mk2',parent:'makemake',orb:2.6,vp:11,ru:'S/2015 (MK2)',diam:175,R:.17,look:'dark'},
- {id:'vanth',parent:'orcus',orb:2.3,vp:6,ru:'Ванф',diam:442,R:.3,look:'dark'},
- {id:'weywot',parent:'quaoar',orb:2.2,vp:7,ru:'Вейвот',diam:170,R:.17,look:'dark'},
- {id:'dimorphos',parent:'didymos',orb:.62,vp:3,ru:'Диморф',diam:.16,R:.08,look:'rock'},
- {id:'dactyl',parent:'ida',orb:.9,vp:4,ru:'Дактил',diam:1.4,R:.07,look:'rock'}
+ {id:'dysnomia',parent:'eris',orb:37273,vp:9,ru:'Дисномия',diam:700,R:.3,look:'dark'},
+ {id:'hiiaka',parent:'haumea',orb:49880,vp:8,ru:'Хииака',diam:320,R:.25,look:'ice'},
+ {id:'namaka',parent:'haumea',orb:25657,vp:5,ru:'Намака',diam:170,R:.2,look:'ice'},
+ {id:'mk2',parent:'makemake',orb:21000,vp:11,ru:'S/2015 (MK2)',diam:175,R:.17,look:'dark'},
+ {id:'vanth',parent:'orcus',orb:9000,vp:6,ru:'Ванф',diam:442,R:.3,look:'dark'},
+ {id:'weywot',parent:'quaoar',orb:13300,vp:7,ru:'Вейвот',diam:170,R:.17,look:'dark'},
+ {id:'dimorphos',parent:'didymos',orb:1.19,vp:3,ru:'Диморф',diam:.16,R:.08,look:'rock'},
+ {id:'dactyl',parent:'ida',orb:90,vp:4,ru:'Дактил',diam:1.4,R:.07,look:'rock'}
 ].map(m=>({id:m.id,type:'moon',parent:m.parent,n:N(m.ru),orb:m.orb,vp:m.vp,ph:m.orb*3,R:m.R,tidal:1,look:m.look,pot:true,d:'{n} — моҳи {p}.|{n} — {p} yo\'ldoshi.|{n} — спутник объекта {p}.',f:{diam:m.diam}}));
 const A=(id,ru,a,e,i,Om,w,R,diam,look,extra={})=>D(id,ru,a,e,i,Om,w,R,diam,look,{type:'asteroid',t:extra.neo?'neo':'ast',...extra});
 export const ASTEROIDS=[
@@ -96,22 +96,22 @@ export const COMETS=[
  C('neujmin1','Нейзмин 1',13.7,.78,15,347,347,'Neyjmin 1')
 ];
 // Киштиҳо: r (AU), lon, lat (дараҷа); ё мадор
-const P=(id,ru,desc,extra)=>({id,type:'probe',n:N(ru,extra.uz),R:.36,d:desc,f:{},...extra});
+const P=(id,ru,desc,extra)=>({id,type:'probe',n:N(ru,extra.uz),R:.003,d:desc,f:{},...extra});
 export const PROBES=[
  P('voyager1','Вояджер 1','Вояджер 1 (1977) — дуртарин ҷисми сохтаи инсон; соли 2012 ба фазои байнитораӣ баромад.|Voyager 1 (1977) — insonning eng uzoq jismi; 2012-yilda yulduzlararo fazoga chiqdi.|«Вояджер-1» (1977) — самый далёкий рукотворный объект; в 2012 году вышел в межзвёздное пространство.',{r:170,lon:255,lat:35,uz:'Voyajer 1'}),
  P('voyager2','Вояджер 2','Вояджер 2 ягона киштиест, ки ҳар чор сайёраи калонро (Муштарӣ, Зуҳал, Уран, Нептун) дидааст.|Voyager 2 to\'rt gigant sayyorani ham ziyorat qilgan yagona kema.|«Вояджер-2» — единственный аппарат, посетивший все четыре планеты-гиганта.',{r:143,lon:290,lat:-33,uz:'Voyajer 2'}),
  P('pioneer10','Пионер 10','Пионер 10 — аввалин киштие, ки аз камарбанди астероидҳо гузашт ва ба Муштарӣ расид.|Pioner 10 — asteroid belbog\'idan o\'tgan va Yupiterga yetgan birinchi kema.|«Пионер-10» — первый аппарат, прошедший пояс астероидов и достигший Юпитера.',{r:137,lon:71,lat:-3,uz:'Pioner 10'}),
  P('pioneer11','Пионер 11','Пионер 11 аввалин киштие аст, ки ба Зуҳал расид (1979).|Pioner 11 Saturnga yetgan birinchi kema (1979).|«Пионер-11» — первый аппарат, пролетевший у Сатурна (1979).',{r:113,lon:290,lat:17,uz:'Pioner 11'}),
  P('newhorizons','Нью Хорайзонс','«Нью Хорайзонс» соли 2015 Плутонро аз наздик акс гирифт ва акнун ба Койпер меравад.|«Nyu Xorayzons» 2015-yilda Plutonni suratga oldi, hozir Koyper belbog\'iga ketmoqda.|«Новые горизонты» в 2015 году сфотографировали Плутон и летят вглубь пояса Койпера.',{r:66,lon:285,lat:1,uz:'Nyu Xorayzons'}),
- P('juno','Юнона','Юнона ҳоло дар мадори қутбии Муштарӣ аст.|Yunona hozir Yupiter qutbiy orbitasida.|«Юнона» работает на полярной орбите вокруг Юпитера.',{parent:'jupiter',orb:12.5,vp:6,ph:1,inc:88,uz:'Yunona',R:.25}),
- P('parker','Паркер','Паркер аз ҳама ба Офтоб наздиктарин киштӣ аст (~6,1 млн км аз сатҳ).|Parker Quyoshga eng yaqin kelgan kema (~6,1 mln km).|«Паркер» — самый близкий к Солнцу аппарат (~6,1 млн км от поверхности).',{a:.388,e:.88,inc:3.4,Om:0,w:0,ph:0,uz:'Parker',R:.25}),
- P('jwst','Веббо','Телескопи Веббо дар нуқтаи L2 қарор дорад — 1,5 млн км аз Замин.|Vebb teskopi L2 nuqtada, Yerdan 1,5 mln km narida joylashgan.|Телескоп «Джеймс Уэбб» находится в точке L2, в 1,5 млн км от Земли.',{l2:1,uz:'Vebb',R:.25})
+ P('juno','Юнона','Юнона ҳоло дар мадори қутбии Муштарӣ аст.|Yunona hozir Yupiter qutbiy orbitasida.|«Юнона» работает на полярной орбите вокруг Юпитера.',{parent:'jupiter',orb:130,vp:6,ph:1,inc:88,uz:'Yunona'}),
+ P('parker','Паркер','Паркер аз ҳама ба Офтоб наздиктарин киштӣ аст (~6,1 млн км аз сатҳ).|Parker Quyoshga eng yaqin kelgan kema (~6,1 mln km).|«Паркер» — самый близкий к Солнцу аппарат (~6,1 млн км от поверхности).',{a:.388,e:.88,inc:3.4,Om:0,w:0,ph:0,uz:'Parker'}),
+ P('jwst','Веббо','Телескопи Веббо дар нуқтаи L2 қарор дорад — 1,5 млн км аз Замин.|Vebb teskopi L2 nuqtada, Yerdan 1,5 mln km narida joylashgan.|Телескоп «Джеймс Уэбб» находится в точке L2, в 1,5 млн км от Земли.',{l2:1,uz:'Vebb'})
 ];
 // Минтақаҳо
 export const REGIONS=[
- {id:'mainbelt',type:'region',n:'Камарбанди асосии астероидҳо|Asosiy asteroidlar belbog\'i|Главный пояс астероидов',d:'Миллионҳо санги байни Миррих ва Муштарӣ; ҷисми бузургаш — Церера.|Mars va Yupiter orasida millionlab tosh; eng kattasi — Seres.|Миллионы камней между Марсом и Юпитером; крупнейший — Церера.',pos:[56,0,0],dist:140,f:{}},
- {id:'trojans',type:'region',n:'Троянҳои Муштарӣ|Yupiter troyanlari|Троянцы Юпитера',d:'Ду гурӯҳи астероидҳо дар мадори Муштарӣ: 60° пеш ва 60° қафо аз сайёра (нуқтаҳои Лагранж L4 ва L5).|Yupiter orbitasida ikki guruh asteroid: sayyoradan 60° oldinda va 60° orqada (Lagranj nuqtalari L4 va L5).|Две группы астероидов на орбите Юпитера: на 60° впереди и позади планеты (точки Лагранжа L4 и L5).',dyn:'troj',dist:110,f:{}},
- {id:'kuiper',type:'region',n:'Камарбанди Койпер|Koyper belbog\'i|Пояс Койпера',d:'Минтақаи яхин берун аз Нептун (30–50 AU): Плутон, Хаумеа, Макемаке ва садҳо ҳазор ҷисми дигар.|Neptundan tashqaridagi muzli hudud (30–50 AU): Pluton, Haumea, Makemake va yuz minglab boshqa jismlar.|Ледяная область за Нептуном (30–50 а.е.): Плутон, Хаумеа, Макемаке и сотни тысяч других тел.',pos:[210,0,0],dist:260,f:{}},
- {id:'heliopause',type:'region',n:'Гелиопауза|Geliopauza|Гелиопауза',d:'Сарҳади «ҳубоби» бодҳои офтобӣ (~120 AU): дар он ҷо фазои байнитораӣ оғоз мешавад.|Quyosh shamoli «pufagi» chegarasi (~120 AU): yulduzlararo fazo shu yerdan boshlanadi.|Граница «пузыря» солнечного ветра (~120 а.е.): за ней начинается межзвёздное пространство.',pos:[0,0,400],dist:520,f:{}},
- {id:'oort',type:'region',n:'Абри Оорт|Oort buluti|Облако Оорта',d:'Қабати азими яхҳо дар канори системаи офтобӣ (2 000–100 000 AU) — манбаи кометаҳои дарозмуддат. (Дар бозӣ хеле фишурда шудааст.)|Quyosh tizimi chekkasidagi muz jismlarining ulkan qobig\'i (2 000–100 000 AU) — uzoq davrli kometalar manbai. (O\'yinda juda siqilgan.)|Огромная оболочка ледяных тел на краю Солнечной системы (2 000–100 000 а.е.) — источник долгопериодических комет. (В игре сильно сжато.)',pos:[0,2400,0],dist:2200,f:{}}
+ {id:'mainbelt',type:'region',n:'Камарбанди асосии астероидҳо|Asosiy asteroidlar belbog\'i|Главный пояс астероидов',d:'Миллионҳо санги байни Миррих ва Муштарӣ; ҷисми бузургаш — Церера.|Mars va Yupiter orasida millionlab tosh; eng kattasi — Seres.|Миллионы камней между Марсом и Юпитером; крупнейший — Церера.',pos:[449000,0,0],dist:1500000,f:{}},
+ {id:'trojans',type:'region',n:'Троянҳои Муштарӣ|Yupiter troyanlari|Троянцы Юпитера',d:'Ду гурӯҳи астероидҳо дар мадори Муштарӣ: 60° пеш ва 60° қафо аз сайёра (нуқтаҳои Лагранж L4 ва L5).|Yupiter orbitasida ikki guruh asteroid: sayyoradan 60° oldinda va 60° orqada (Lagranj nuqtalari L4 va L5).|Две группы астероидов на орбите Юпитера: на 60° впереди и позади планеты (точки Лагранжа L4 и L5).',dyn:'troj',dist:2500000,f:{}},
+ {id:'kuiper',type:'region',n:'Камарбанди Койпер|Koyper belbog\'i|Пояс Койпера',d:'Минтақаи яхин берун аз Нептун (30–50 AU): Плутон, Хаумеа, Макемаке ва садҳо ҳазор ҷисми дигар.|Neptundan tashqaridagi muzli hudud (30–50 AU): Pluton, Haumea, Makemake va yuz minglab boshqa jismlar.|Ледяная область за Нептуном (30–50 а.е.): Плутон, Хаумеа, Макемаке и сотни тысяч других тел.',pos:[5990000,0,0],dist:14000000,f:{}},
+ {id:'heliopause',type:'region',n:'Гелиопауза|Geliopauza|Гелиопауза',d:'Сарҳади «ҳубоби» бодҳои офтобӣ (~120 AU): дар он ҷо фазои байнитораӣ оғоз мешавад.|Quyosh shamoli «pufagi» chegarasi (~120 AU): yulduzlararo fazo shu yerdan boshlanadi.|Граница «пузыря» солнечного ветра (~120 а.е.): за ней начинается межзвёздное пространство.',pos:[0,0,17950000],dist:30000000,f:{}},
+ {id:'oort',type:'region',n:'Абри Оорт|Oort buluti|Облако Оорта',d:'Қабати азими яхҳо дар канори системаи офтобӣ (2 000–100 000 AU) — манбаи кометаҳои дарозмуддат. (Дар бозӣ хеле фишурда шудааст.)|Quyosh tizimi chekkasidagi muz jismlarining ulkan qobig\'i (2 000–100 000 AU) — uzoq davrli kometalar manbai. (O\'yinda juda siqilgan.)|Огромная оболочка ледяных тел на краю Солнечной системы (2 000–100 000 а.е.) — источник долгопериодических комет. (В игре сильно сжато.)',pos:[0,3.0e9,0],dist:1.3e10,f:{}}
 ];
