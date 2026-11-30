@@ -23,12 +23,43 @@ export function focus(id,instant){S.prev=null;const o=B[id];if(!o)return;
   if(o.hidden)placeNow(o);
   const eff=tmp.copy(S.tgt).add(S.pan),dist1=focusDistFor(o);S.focus=id;S.auto=o.d.type!=='region'&&id!=='sun';S.vyaw=S.vpitch=0;
   if(instant){S.dist=S.distGoal=dist1;S.tgt.copy(o.pos);S.pan.set(0,0,0);S.tw=null;hooks.changed(o);return}
-  const dEnd=eff.distanceTo(o.pos),dur=cl(.9+.22*Math.log(1+dEnd/dist1),1,3.6);
-  S.tw={t0:performance.now()/1000,dur,from:eff.clone(),d0:S.dist,d1:dist1,id};S.pan.set(0,0,0);S.distGoal=dist1;hooks.changed(o)}
+  startCine(o,dist1);S.pan.set(0,0,0);S.distGoal=dist1;hooks.changed(o)}
+
+// ---------- кинематографии гузариш: аввал нигоҳ → чорчӯби сурх → парвоз бо роҳи гирдгардӣ аз назди объектҳои мобайнӣ ----------
+const _q0=new THREE.Quaternion(),_qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_mm=new THREE.Matrix4(),_up=new THREE.Vector3(0,1,0);
+let retEl=null,stkEl=null,stkCtx=null,stkSeed=null;
+function startCine(o,dist1){const cam=hooks.camera,p0=cam.position.clone(),dEnd=p0.distanceTo(o.pos);
+  let off=p0.clone().sub(o.pos);if(off.lengthSq()<1e-24)off.set(0,.4,1);off.normalize();off.y=cl(off.y,-.5,.5);off.normalize();
+  const p1=o.pos.clone().addScaledVector(off,dist1),d=p1.clone().sub(p0),L2=d.lengthSq();let Q=null;
+  if(L2>0){let bestScore=1e9,bb=null,bt=0,bperp=0,brv=0,bn=null;
+    for(const b of list){if(b===o||b.d.type==='region'||b.d.type==='probe'||b.hidden&&b.d.type==='moon')continue;
+      const rv=(b.R*Math.max(b.s||1,1)*1.3+(b.ringR||0)*1.1)||0;if(rv<=0)continue;
+      const t=tmp.copy(b.pos).sub(p0).dot(d)/L2;if(t<.02||t>.98)continue;
+      const proj=tmp2.copy(p0).addScaledVector(d,t),perpV=proj.clone().sub(b.pos),dp=perpV.length();if(dp>rv*1.7)continue;
+      if(p0.distanceTo(b.pos)<rv*1.05)continue;
+      const sc=dp/rv;if(sc<bestScore){bestScore=sc;bb=b;bt=t;bperp=dp;brv=rv;bn=dp>1e-12*Math.max(1,rv)?perpV.clone().divideScalar(dp):new THREE.Vector3().crossVectors(d,_up).normalize()}}
+    if(bb){const dev=Math.max(brv*2.1-bperp,0),w=Math.max(bt*(1-bt),.06)*2;Q=p0.clone().addScaledVector(d,bt).addScaledVector(bn,dev/w)}}
+  const dB=cl(1.15+.19*Math.log10(1+dEnd/dist1),1.15,2.2);
+  S.tw={k:'cine',t0:performance.now()/1000,dA:.75,dB,p0,q0:cam.quaternion.clone(),off,Q,d1:dist1,id:o.id};
+  if(!retEl){retEl=document.getElementById('reticle');stkEl=document.getElementById('streak');if(stkEl){stkCtx=stkEl.getContext('2d');stkSeed=[];for(let i=0;i<90;i++)stkSeed.push([Math.random()*6.2832,.12+Math.random()*.55,.6+Math.random()*.8])}}}
+function cineStop(){if(retEl)retEl.style.display='none';if(stkCtx)stkCtx.clearRect(0,0,stkEl.width,stkEl.height)}
+function cineUpdate(dt,camera,now){const tw=S.tw,o=B[tw.id],el=now-tw.t0,p1=tmp2.copy(o.pos).addScaledVector(tw.off,tw.d1);let u2=0;
+  if(el<tw.dA){camera.position.copy(tw.p0);_mm.lookAt(tw.p0,o.pos,_up);_qb.setFromRotationMatrix(_mm);camera.quaternion.slerpQuaternions(tw.q0,_qb,ease(el/tw.dA))}
+  else{u2=cl((el-tw.dA)/tw.dB,0,1);const e=ease(u2),a=1-e;
+    if(tw.Q){camera.position.set(a*a*tw.p0.x+2*a*e*tw.Q.x+e*e*p1.x,a*a*tw.p0.y+2*a*e*tw.Q.y+e*e*p1.y,a*a*tw.p0.z+2*a*e*tw.Q.z+e*e*p1.z)}else camera.position.lerpVectors(tw.p0,p1,e);
+    camera.lookAt(o.pos)}
+  // чорчӯби сурх + хатҳои нур
+  const w=innerWidth,h=innerHeight;
+  if(retEl){const v=tmp.copy(o.pos).sub(camera.position),dist=v.length();v.applyQuaternion(_qa.copy(camera.quaternion).invert());const th=Math.tan(camera.fov*Math.PI/360),sx=(v.x/-v.z)/(th*camera.aspect),sy=(v.y/-v.z)/th;
+    if(v.z<0&&Math.abs(sx)<1.4&&Math.abs(sy)<1.4){const k=h/(2*th),px=o.R*Math.max(o.s||1,1)/Math.max(dist,1e-12)*k,sz=Math.max(64,Math.min(w*.9,px*2+36));retEl.style.display='block';retEl.style.width=retEl.style.height=sz+'px';retEl.style.transform=`translate(${((sx*.5+.5)*w)|0}px,${((-sy*.5+.5)*h)|0}px) translate(-50%,-50%) scale(${u2>0?1+u2*.25:1})`;retEl.style.opacity=u2>0?String(1-u2):'1';retEl.classList.toggle('blink',u2===0)}else retEl.style.display='none'}
+  if(stkCtx){if(stkEl.width!==w||stkEl.height!==h){stkEl.width=w;stkEl.height=h}stkCtx.clearRect(0,0,w,h);
+    if(u2>0){const s=Math.pow(Math.sin(Math.PI*u2),1.1),cx=w/2,cy=h/2,R=Math.hypot(cx,cy);stkCtx.lineCap='round';for(const [a,r0,sp] of stkSeed){const r1=R*(r0+.25*s*sp),r2=R*(r0+(.45+.5*s)*sp*s);stkCtx.strokeStyle=`rgba(200,225,255,${(.55*s*sp).toFixed(3)})`;stkCtx.lineWidth=1+2*s*sp;stkCtx.beginPath();stkCtx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);stkCtx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);stkCtx.stroke()}}}
+  if(u2>=1){const off=tmp.copy(camera.position).sub(o.pos),len=off.length()||1;S.tgt.copy(o.pos);S.pan.set(0,0,0);S.dist=S.distGoal=tw.d1;S.yaw=Math.atan2(off.x,off.z);S.pitch=cl(Math.asin(cl(off.y/len,-1,1)),-1.4,1.4);S.tw=null;cineStop();
+    hooks.arrive(o);if(['planet','star','dwarf'].includes(o.d.type))musicSwell();if(o.d.type!=='region'){S.prev={t0:now,dur:Math.min(9,5+Math.log10(1+o.R)*.5),y0:S.yaw,p0:S.pitch,tot:-Math.PI*2};S.vyaw=S.vpitch=0}}}
 export function overview(){const sun=B.sun;S.focus='sun';S.auto=false;if(S.mode==='fly')setMode('look',true);
   const eff=S.tgt.clone().add(S.pan);S.tw={t0:performance.now()/1000,dur:2.6,from:eff,d0:S.dist,d1:1.5e7,id:'sun'};S.pan.set(0,0,0);S.distGoal=1.5e7;S.pitch=.62;hooks.changed(sun)}
-export function zoom(f){S.prev=null;const o=B[S.focus];S.distGoal=cl(S.distGoal*f,minDistFor(o),MAXD);if(S.tw)S.tw.d1=cl(S.tw.d1*f,minDistFor(o),MAXD)}
-export function setMode(m,toSun){if(S.mode===m)return;const prev=S.mode;S.mode=m;document.body.dataset.mode=m;
+export function zoom(f){S.prev=null;const o=B[S.focus];S.distGoal=cl(S.distGoal*f,minDistFor(o),MAXD);if(S.tw&&S.tw.d1!=null)S.tw.d1=cl(S.tw.d1*f,minDistFor(o),MAXD)}
+export function setMode(m,toSun){if(S.mode===m)return;cineStop();const prev=S.mode;S.mode=m;document.body.dataset.mode=m;
   if(m==='fly'){flight.enter(hooks.camera);S.tw=null}
   else{const nb=flight.F.nearest;flight.leave();if(prev==='fly'&&!toSun&&nb){S.focus=nb.id;S.tgt.copy(nb.pos);S.pan.set(0,0,0);S.dist=S.distGoal=Math.max(focusDistFor(nb),flight.F.dN*1.2+nb.R);S.tw=null;S.auto=false}}
   hooks.mode(m)}
@@ -42,6 +73,7 @@ export const startWarp=()=>flight.startWarp();
 export const preload=()=>flight.preload();
 export function update(dt,camera){
   if(S.mode==='look'){const o=B[S.focus];const now=performance.now()/1000;
+    if(S.tw&&S.tw.k==='cine'){cineUpdate(dt,camera,now);return}
     if(S.tw){const tw=S.tw,u=cl((now-tw.t0)/tw.dur,0,1),e=ease(u);S.tgt.copy(tw.from).lerp(B[tw.id].pos,e);S.dist=Math.exp(Math.log(tw.d0)+(Math.log(tw.d1)-Math.log(tw.d0))*e);
       if(S.auto&&S.focus!=='sun')autoAlign(o,dt,3.2);if(u>=1){S.tw=null;S.dist=tw.d1;hooks.arrive(o);if(['planet','star','dwarf'].includes(o.d.type))musicSwell();if(o.d.type!=='region'){S.prev={t0:now,dur:Math.min(9,5+Math.log10(1+o.R)*.5),y0:S.yaw,p0:S.pitch,tot:-Math.PI*2};S.vyaw=S.vpitch=0}}}
     else{S.tgt.copy(o.pos);S.dist=Math.exp(Math.log(S.dist)+(Math.log(S.distGoal)-Math.log(S.dist))*(1-Math.exp(-dt*10)));
