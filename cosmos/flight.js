@@ -19,7 +19,7 @@ const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const V3=THREE.Vector3,Q=THREE.Quaternion;
 const _a=new V3(),_b=new V3(),_c=new V3(),_sp=new V3(),_ss=new V3(),_q=new Q(),_q2=new Q(),_m=new THREE.Matrix4(),_e=new THREE.Euler(0,0,0,'YXZ');
 export const F={form:'ship',thr:0,vel:new V3(),q:new Q(),camQ:new Q(),roll:0,landed:null,hd:new V3(1,0,0),warp:null,wp:null,
-  eva:{p:new V3(),v:new V3(),hd:new V3(0,0,-1),face:new V3(0,0,-1),ph:0,gnd:null,sp:0,lastYaw:0,vu:0},spin:new Map(),speedKms:0,dN:0,nearest:null,alt:0,brake:false,camR:6.5,shake:0,aim:0,msg:'',msgT:0,flash:0,fade:0};
+  eva:{p:new V3(),v:new V3(),hd:new V3(0,0,-1),face:new V3(0,0,-1),ph:0,gnd:null,sp:0,lastYaw:0,vu:0},spin:new Map(),speedKms:0,dN:0,nearest:null,alt:0,brake:false,camR:6.5,shake:0,aim:0,camRel:new V3(),lo:new V3(),msg:'',msgT:0,flash:0,fade:0};
 let loadStarted=false,loadErr=null;
 export function preload(){if(loadStarted)return;loadStarted=true;loadVehicles().then(()=>{heroScene.add(V.ship,V.astro);mkLamps();V.ship.visible=V.astro.visible=false;toast0()}).catch(e=>{loadErr=e;console.error(e)})}
 function toast0(){}
@@ -53,21 +53,23 @@ export function geoAt(o,P,sq){const v=new V3().copy(P).sub(o.pos).applyQuaternio
   return{lat,lon,land,place}}
 export function localHours(o,P,sq,sd){const ax=new V3(0,1,0).applyQuaternion(sq),up=new V3().copy(P).sub(o.pos).normalize(),m=up.clone().addScaledVector(ax,-up.dot(ax)),se=sd.clone().addScaledVector(ax,-sd.dot(ax));if(m.lengthSq()<1e-9||se.lengthSq()<1e-9)return 12;m.normalize();se.normalize();
   const ang=Math.atan2(new V3().crossVectors(m,se).dot(ax),m.dot(se));return(((12-ang/(2*Math.PI)*24)%24)+24)%24}
+function advance(v,dt){const L=F.lo,P=H.pos;L.x+=v.x*dt;L.y+=v.y*dt;L.z+=v.z*dt;
+  for(const k of['x','y','z']){const a=Math.abs(P[k]);if(a<1e5){P[k]+=L[k];L[k]=0}else{const u=Math.pow(2,Math.floor(Math.log2(a))-52),n=Math.round(L[k]/u)*u;if(n){P[k]+=n;L[k]-=n}}}}
 function nearestSolid(p){let best=null,bd=1e30;for(const o of list){if(!solid(o))continue;const dd=p.distanceTo(o.pos)-o.R;if(dd<bd){bd=dd;best=o}}return[best,bd]}
 const basis=(right,up,back,q)=>q.setFromRotationMatrix(_m.makeBasis(right,up,back));
 function shipQuat(out){ // самт: yaw/pitch/roll → кватернион (рӯй ба -Z)
   _e.set(H.pitch,H.yaw,F.roll,'YXZ');return out.setFromEuler(_e)}
 
 // ---------- воридшавӣ / баромадан ----------
-export function enter(camera){const o=B[S.focus]||B.earth;F.form='ship';F.landed=null;F.warp=null;F.thr=0;F.vel.set(0,0,0);F.eva.gnd=null;
+export function enter(camera){const o=B[S.focus]||B.earth;F.form='ship';F.landed=null;F.warp=null;F.thr=0;F.vel.set(0,0,0);F.eva.gnd=null;F.lo.set(0,0,0);
   const dir=_a.copy(camera.position).sub(o.pos);if(dir.lengthSq()<1e-12)dir.set(0,.4,1);dir.normalize();
   const d=Math.max(focusDist(o),o.R*2.6);H.pos.copy(o.pos).addScaledVector(dir,d);
   const to=_b.copy(o.pos).sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(cl(to.y,-1,1));F.roll=0;shipQuat(F.q);F.camQ.copy(F.q);S.tw=null;
   F.wp=null;preload();$('#wp')&&($('#wp').style.display='none')}
-export function leave(){hideSurface();if(V.ship)V.ship.visible=false;if(V.astro)V.astro.visible=false;$('#fade')&&($('#fade').style.opacity=0);F.warp=null}
+export function leave(){musicGate(1);F.flash=0;hideSurface();if(V.ship)V.ship.visible=false;if(V.astro)V.astro.visible=false;$('#fade')&&($('#fade').style.opacity=0);F.warp=null}
 
-export const canExit=()=>!!F.landed||!F.nearest||F.dN>F.nearest.R*20;
-export function toggleEva(){if(!V.ready)return;
+export const canExit=()=>H.pos.length()<1e8&&(!!F.landed||!F.nearest||F.dN>F.nearest.R*20);
+export function toggleEva(){if(!V.ready){toast(L(UIX.loading));return}
   if(F.warp)return;
   if(F.form==='ship'){ // ба берун баромадан
     if(!canExit()){toast(L(UIX.landFirst));return}
@@ -90,7 +92,7 @@ export function clearWaypoint(){F.wp=null;syncBtn()}
 export function aim(){if(F.form!=='ship'||!F.wp)return;F.aim=1}
 
 // ---------- телепорт ----------
-export function startWarp(){if(F.form!=='ship'||F.warp||!F.wp)return;const o=B[F.wp];if(!o)return;
+export function startWarp(){if(F.form!=='ship'||F.warp||!F.wp)return;if(!V.ready){toast(L(UIX.loading));return}const o=B[F.wp];if(!o)return;
   const d=H.pos.distanceTo(o.pos),dArr=Math.max(300,focusDist(o)*1.3);
   if(d<dArr*1.6){toast(L(UIX.alreadyNear));return}
   F.landed=null;F.warp={t:0,ph:'charge',o,dArr};sfxCharge(3.4)}
@@ -99,7 +101,7 @@ function endWarp(){musicGate(1);F.warp=null;F.fade=0;F.flash=0;const f=$('#fade'
 // ---------- ҳар кадр ----------
 const fwdOf=(q,o)=>o.set(0,0,-1).applyQuaternion(q);
 export function update(dt,camera,hooks){
-  if(!V.ready){camera.position.copy(H.pos);return}
+  if(!V.ready){camera.position.copy(H.pos).addScaledVector(AY,40*M);F.camRel.set(0,40*M,0);if(!F.loadToast||F.loadToast<performance.now()-4000){F.loadToast=performance.now();toast(L(UIX.loading))}_m.lookAt(F.camRel,_b.set(0,0,0),AY);camera.quaternion.setFromRotationMatrix(_m);return}
   const ship=V.ship,astro=V.astro;
   // ---- дар чаҳорчӯбаи сайёра (гардиш ва ҳаракати орбиталии он): аввал ҷойивазкунӣ, баъд ҷисми наздик ----
   F.n=(F.n||0)+1;const pv=F.nearest,pdN=F.dN;
@@ -143,7 +145,7 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
     F.vel.lerp(_c,1-Math.exp(-dt*k));
     // сарҳади сахти суръат: аз 3*баландӣ дар сония зиёд нашавад (тунель нашудан)
     const sp=F.vel.length(),hard=Math.max(3*alt,.5*M);if(sp>hard&&best&&!(W&&W.ph==='arrive'))F.vel.multiplyScalar(hard/sp);
-    H.pos.addScaledVector(F.vel,dt);
+    advance(F.vel,dt);
     // бархӯрд/нишаст
     for(const o of list){if(!solid(o)||o.d.type==='probe')continue;const dv=_b.copy(H.pos).sub(o.pos),l=dv.length(),m=o.R+2*M;if(l<m){
       if(landable(o)){F.landed=o;F.hd.copy(f2).addScaledVector(dv.normalize(),-f2.dot(dv)).normalize();if(F.hd.lengthSq()<.1)F.hd.set(1,0,0);F.vel.set(0,0,0);F.thr=0;toast(L(UIX.landed)+' · '+L(o.d.n));realTime();const nr=new V3();spinQ(o,new Q());F.spin.delete(o.id);F.spin.set(o.id,{q:spinQ(o,new Q())});
@@ -165,9 +167,13 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
   _a.set(0,upo,back).applyQuaternion(F.camQ);
   const sh=(F.warp&&F.warp.ph==='charge'?Math.min(1,F.warp.t/3.4)*.35:0)+(F.warp&&F.warp.ph==='jump'?.8:0)+(F.thr>.9?.04:0);
   F.shake=sh;
-  camera.position.copy(H.pos).addScaledVector(_a,M);
-  if(sh>0){const t=performance.now()/1000;_b.set(Math.sin(t*61)*sh,Math.sin(t*47+1)*sh,0).applyQuaternion(F.camQ);camera.position.addScaledVector(_b,M)}
-  camera.up.set(0,1,0).applyQuaternion(F.camQ);camera.lookAt(_b.set(0,3.4,-40).applyQuaternion(F.camQ).multiplyScalar(M).add(H.pos));
+  // ҷойгиршавии камера НИСБАТ ба киштӣ (дақиқ): дар координатаҳои азим (ситораҳо ~1e12) H.pos−camera.position аз даст меравад
+  F.camRel.copy(_a).multiplyScalar(M);
+  if(sh>0){const t=performance.now()/1000;_b.set(Math.sin(t*61)*sh,Math.sin(t*47+1)*sh,0).applyQuaternion(F.camQ);F.camRel.addScaledVector(_b,M)}
+  camera.position.copy(H.pos).add(F.camRel);
+  _c.set(0,1,0).applyQuaternion(F.camQ);camera.up.copy(_c);
+  _b.set(0,3.4,-40).applyQuaternion(F.camQ).multiplyScalar(M);
+  _m.lookAt(F.camRel,_b,_c);camera.quaternion.setFromRotationMatrix(_m);
   // ---- ширкат кардани киштӣ дар саҳнаи hero ----
   ship.quaternion.copy(F.q);ship.scale.set(1,1,stretch);
   F.shipOff=(F.shipOff||new V3()).set(0,0,-shipOff).applyQuaternion(F.q);
@@ -186,7 +192,7 @@ function warpStep(dt,camera){const w=F.warp;w.t+=dt;const fade=$('#fade'),chg=$(
   else if(w.ph==='arrive'){const fa=1-cl(w.t/2.2,0,1);if(fade)fade.style.opacity=fa*fa;musicGate(1-fa*fa);F.flash=0;if(w.t>5.5)endWarp()}}
 function teleport(o,dArr){const dir=_a.copy(H.pos).sub(o.pos);if(dir.lengthSq()<1e-12)dir.set(0,0,1);dir.normalize();
   H.pos.copy(o.pos).addScaledVector(dir,dArr);const to=dir.clone().negate();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(cl(to.y,-1,1));F.roll=0;shipQuat(F.q);F.camQ.copy(F.q);
-  F.vel.copy(to).multiplyScalar(C_U*.99);F.thr=0;F.spin.clear();if(V.ship)V.ship.visible=true}
+  F.vel.copy(to).multiplyScalar(C_U*.99);F.thr=0;F.lo.set(0,0,0);F.spin.clear();if(V.ship)V.ship.visible=true}
 
 // ---------- кайҳоннавард ----------
 function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.astro;ship.visible=true;astro.visible=true;
@@ -251,7 +257,7 @@ export function heroPass(camera){
   if(!V.ready)return;
   const sun=B.sun,cp=camera.position;
   // ҷойгоҳи киштӣ
-  V.ship.position.copy(H.pos).sub(cp).multiplyScalar(KH);if(F.shipOff)V.ship.position.add(F.shipOff);
+  if(F.form==='ship')V.ship.position.copy(F.camRel).multiplyScalar(-KH);else V.ship.position.copy(H.pos).sub(cp).multiplyScalar(KH);if(F.shipOff)V.ship.position.add(F.shipOff);
   if(F.form==='eva'){V.astro.position.copy(F.eva.p).sub(cp).multiplyScalar(KH)}
   // нур: Офтоб
   const ref=F.form==='eva'?F.eva.p:H.pos,sd=new V3().copy(sun.pos).sub(ref).normalize();heroSun.position.copy(sd).multiplyScalar(10);
@@ -283,7 +289,7 @@ function updateLines(camera){if(!lines){const lp=new Float32Array(LN*6),g=new TH
 export const UIX={
   evaOut:'Кайҳоннавард баромад|Kosmonavt chiqdi|Космонавт вышел',evaIn:'Бозгашт ба киштӣ|Kemaga qaytildi|Вернулись на корабль',farShip:'Киштӣ дур аст — наздиктар равед|Kema uzoqda — yaqinroq boring|Корабль далеко — подойдите ближе',
   wpSet:'нишона гузошта шуд|nishon qo\'yildi|метка поставлена',alreadyNear:'Шумо аллакай наздик ҳастед|Siz allaqachon yaqinsiz|Вы уже рядом',landed:'Нишастем|Qo\'ndik|Посадка',takeoff:'Парвоз!|Uchish!|Взлёт!',
-  landFirst:'Аввал ба замин нишинед|Avval yerga qo\'nib oling|Сначала посадите корабль',autoland:'Фуруди худкор…|Avto-qo\'nish…|Автопосадка…',noLand:'Дар ин ҷисм нишастан мумкин нест|Bu jismga qo\'nib bo\'lmaydi|Здесь посадка невозможна',footDown:'Пойи замин|Yerga tushdi|Ступил на поверхность',
+  landFirst:'Аввал ба замин нишинед|Avval yerga qo\'nib oling|Сначала посадите корабль',autoland:'Фуруди худкор…|Avto-qo\'nish…|Автопосадка…',loading:'Киштӣ бор мешавад…|Kema yuklanmoqda…|Корабль загружается…',noLand:'Дар ин ҷисм нишастан мумкин нест|Bu jismga qo\'nib bo\'lmaydi|Здесь посадка невозможна',footDown:'Пойи замин|Yerga tushdi|Ступил на поверхность',
   bExit:'Баромадан|Chiqish|Выйти',bBoard:'Ба киштӣ|Kemaga|В корабль',bWarp:'Телепорт|Teleport|Телепорт',bAim:'Ба нишона|Nishonga|К метке',bJump:'Ҷаҳидан|Sakrash|Прыжок',bWpX:'Нишонаро бекор|Nishonni bekor|Снять метку',
   chg:'Заряд…|Zaryad…|Зарядка…',thr:'Газ|Gaz|Тяга',spd:'км/с|km/s|км/с',brake:'Тормози худкор|Avto-tormoz|Автоторможение',hintShip:'W/S — газ · A/D — гардиш · Кашед — самт · G — баромадан|W/S — gaz · A/D — burilish · Suring — yo\'nalish · G — chiqish|W/S — тяга · A/D — поворот · Тяните — курс · G — выйти',
   hintEva:'WASD — қадам · Space — ҷаҳидан · Shift — давидан · G — ба киштӣ|WASD — yurish · Space — sakrash · Shift — yugurish · G — kemaga|WASD — шаг · Space — прыжок · Shift — бег · G — в корабль'};
@@ -335,3 +341,4 @@ export function hud(camera){
   w.style.display='block';w.classList.toggle('edge',edge);w.style.transform=`translate(${px|0}px,${py|0}px)`;wpEl.arr.style.transform=`rotate(${ang}deg)`;
   const nm=L(o.d.n);set('wpn',nm);set('wpd',fmtD(dd))}
 export {dbgSky} from './surface.js';
+export {V};

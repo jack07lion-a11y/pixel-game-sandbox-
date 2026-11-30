@@ -17,6 +17,13 @@ module.exports=async(pg,shot,ev,scen)=>{
     console.log('perf',await ev(()=>JSON.stringify({js:COSMOS.PERF.js,cpu:COSMOS.PERF.cpu,calls:COSMOS.PERF.calls,tri:COSMOS.PERF.tris})));
   }
   if(scen==='sun'){await ev(()=>{const s=COSMOS.B.sun,H=COSMOS.H,F=COSMOS.flight.F;H.pos.copy(s.pos).add({x:s.R*1.25,y:s.R*.3,z:s.R*1.1});const to=s.pos.clone().sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(to.y);F.vel.set(0,0,0)});await W(2500);await shot('sunclose')}
+  if(scen.startsWith('to:')){const T=scen.slice(3);await ev(id=>COSMOS.flight.setWaypoint(id),T);await ev(()=>COSMOS.flight.startWarp());
+    for(let i=0;i<22;i++){await W(1000);const f=await F();if(i%4===3)console.log(f);if(f.includes('"warp":null'))break}
+    await W(2500);await shot('arr');
+    const st=()=>ev(()=>{const F=COSMOS.flight.F,V=COSMOS.flight.V,H=COSMOS.H,c=COSMOS.camera;return JSON.stringify({ship:V.ship.position.toArray().map(x=>+x.toFixed(1)),vis:V.ship.visible,camq:c.quaternion.toArray().map(x=>+x.toFixed(3)),yaw:+H.yaw.toFixed(3),hi:H.pos.toArray().map(x=>+x.toExponential(3))})});
+    console.log('state0',await st());
+    for(let k=0;k<4;k++){await ev(()=>{COSMOS.H.yaw+=0.05});await W(300);console.log('turn',k,await st())}
+    await ev(()=>{COSMOS.flight.F.thr=.3});await W(2500);console.log('thr.3',await F(),await st())}
   if(scen==='warp'){
     await ev(()=>COSMOS.flight.setWaypoint('mars'));await W(500);await shot('wp');
     await ev(()=>COSMOS.flight.startWarp());

@@ -55,7 +55,7 @@ function cineUpdate(dt,camera,now){const tw=S.tw,o=B[tw.id],el=now-tw.t0,p1=tmp2
   if(stkCtx){if(stkEl.width!==w||stkEl.height!==h){stkEl.width=w;stkEl.height=h}stkCtx.clearRect(0,0,w,h);
     if(u2>0){const s=Math.pow(Math.sin(Math.PI*u2),1.1),cx=w/2,cy=h/2,R=Math.hypot(cx,cy);stkCtx.lineCap='round';for(const [a,r0,sp] of stkSeed){const r1=R*(r0+.25*s*sp),r2=R*(r0+(.45+.5*s)*sp*s);stkCtx.strokeStyle=`rgba(200,225,255,${(.55*s*sp).toFixed(3)})`;stkCtx.lineWidth=1+2*s*sp;stkCtx.beginPath();stkCtx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);stkCtx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);stkCtx.stroke()}}}
   if(u2>=1){const off=tmp.copy(camera.position).sub(o.pos),len=off.length()||1;S.tgt.copy(o.pos);S.pan.set(0,0,0);S.dist=S.distGoal=tw.d1;S.yaw=Math.atan2(off.x,off.z);S.pitch=cl(Math.asin(cl(off.y/len,-1,1)),-1.4,1.4);S.tw=null;cineStop();
-    hooks.arrive(o);if(['planet','star','dwarf'].includes(o.d.type))musicSwell();if(o.d.type!=='region'){S.prev={t0:now,dur:Math.min(9,5+Math.log10(1+o.R)*.5),y0:S.yaw,p0:S.pitch,tot:-Math.PI*2};S.vyaw=S.vpitch=0}}}
+    hooks.arrive(o);if(['planet','star','dwarf'].includes(o.d.type))musicSwell();}}
 export function overview(){const sun=B.sun;S.focus='sun';S.auto=false;if(S.mode==='fly')setMode('look',true);
   const eff=S.tgt.clone().add(S.pan);S.tw={t0:performance.now()/1000,dur:2.6,from:eff,d0:S.dist,d1:1.5e7,id:'sun'};S.pan.set(0,0,0);S.distGoal=1.5e7;S.pitch=.62;hooks.changed(sun)}
 export function zoom(f){S.prev=null;const o=B[S.focus];S.distGoal=cl(S.distGoal*f,minDistFor(o),MAXD);if(S.tw&&S.tw.d1!=null)S.tw.d1=cl(S.tw.d1*f,minDistFor(o),MAXD)}
@@ -75,7 +75,7 @@ export function update(dt,camera){
   if(S.mode==='look'){const o=B[S.focus];const now=performance.now()/1000;
     if(S.tw&&S.tw.k==='cine'){cineUpdate(dt,camera,now);return}
     if(S.tw){const tw=S.tw,u=cl((now-tw.t0)/tw.dur,0,1),e=ease(u);S.tgt.copy(tw.from).lerp(B[tw.id].pos,e);S.dist=Math.exp(Math.log(tw.d0)+(Math.log(tw.d1)-Math.log(tw.d0))*e);
-      if(S.auto&&S.focus!=='sun')autoAlign(o,dt,3.2);if(u>=1){S.tw=null;S.dist=tw.d1;hooks.arrive(o);if(['planet','star','dwarf'].includes(o.d.type))musicSwell();if(o.d.type!=='region'){S.prev={t0:now,dur:Math.min(9,5+Math.log10(1+o.R)*.5),y0:S.yaw,p0:S.pitch,tot:-Math.PI*2};S.vyaw=S.vpitch=0}}}
+      if(S.auto&&S.focus!=='sun')autoAlign(o,dt,3.2);if(u>=1){S.tw=null;S.dist=tw.d1;hooks.arrive(o);if(['planet','star','dwarf'].includes(o.d.type))musicSwell();}}
     else{S.tgt.copy(o.pos);S.dist=Math.exp(Math.log(S.dist)+(Math.log(S.distGoal)-Math.log(S.dist))*(1-Math.exp(-dt*10)));
       if(S.prev){const p=S.prev,u=(now-p.t0)/p.dur;if(dragging||u>=1)S.prev=null;else{const e=ease(u);S.yaw=p.y0+p.tot*e;S.pitch=cl(p.p0+Math.sin(u*Math.PI)*.16,-1.4,1.4);S.vyaw=S.vpitch=0}}
       else if(S.auto&&S.focus!=='sun'&&!dragging&&Math.abs(S.vyaw)<.05)autoAlign(o,dt,1.2);
