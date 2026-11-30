@@ -67,7 +67,7 @@ ${detailGLSL()}
 vec2 uvOf(vec3 pa){vec3 d=normalize(pa);return vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.1415927+.5);}
 void main(){vec3 p=position;vec3 vp=uRot*vec3(p.x,0.,p.z)+uCenter;vPl=vp;vec2 uv=uvOf(uL0R+vp);
  float h=texture2D(tDem,uv).r,rel=texture2D(tRel,uv).r*3060.,wm=smoothstep(.4,.6,texture2D(tWat,uv).r);
- h=mix(h,0.,wm*step(h,25.));float det=(detailN(vp)-.42)*(rel*.5+8.)*.9*(1.-wm);
+ h=mix(h,0.,wm*step(h,25.));float det=(detailN(vp)-.42)*min(rel*.22+3.,400.)*.9*(1.-wm);
  p.y+=h+det;vD=length(position.xz);vec4 wp=modelMatrix*vec4(p,1.);vW=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;
 #include <logdepthbuf_vertex>
 }`;

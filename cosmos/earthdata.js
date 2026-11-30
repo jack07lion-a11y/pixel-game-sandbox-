@@ -8,11 +8,11 @@ const px=(img,W,H)=>{const c=document.createElement('canvas');c.width=W;c.height
 const D2R=Math.PI/180;
 // ---- детали (шумҳои ридж): ҳамон формулаи JS ва GLSL ----
 export const OCT=(()=>{const wl=[5200,1700,560,190,62,21,7],o=[];let s=12345;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
-  for(let i=0;i<wl.length;i++){const d=[];for(let k=0;k<2;k++){let x=r()*2-1,y=r()*2-1,z=r()*2-1;const l=Math.hypot(x,y,z)||1;d.push([x/l,y/l,z/l,r()*6.2832])}o.push({k:6.2832/wl[i],amp:Math.pow(.52,i),d})}return o})();
+  for(let i=0;i<wl.length;i++){const d=[];for(let k=0;k<2;k++){let x=r()*2-1,y=r()*2-1,z=r()*2-1;const l=Math.hypot(x,y,z)||1;d.push([x/l,y/l,z/l,r()*6.2832])}o.push({k:6.2832/wl[i],amp:Math.pow(.36,i),d})}return o})();
 const AMPSUM=OCT.reduce((s,o)=>s+o.amp,0);
 export function detailJS(x,y,z){let s=0;for(const o of OCT){let t=0;for(const d of o.d){const v=1-Math.abs(Math.sin((x*d[0]+y*d[1]+z*d[2])*o.k+d[3]));t+=v*v}s+=o.amp*t*.5}return s/AMPSUM}
 export const detailGLSL=()=>{let g='float detailN(vec3 p){float s=0.,t;\n';for(const o of OCT){g+=` t=0.;`;for(const d of o.d)g+=` {float v=1.-abs(sin(dot(p,vec3(${d[0].toFixed(5)},${d[1].toFixed(5)},${d[2].toFixed(5)}))*${o.k.toFixed(8)}+${d[3].toFixed(5)}));t+=v*v;}`;g+=` s+=${o.amp.toFixed(6)}*t*.5;\n`}return g+` return s/${AMPSUM.toFixed(6)};}`};
-export const reliefToAmp=rel=>rel*.5+8;       // амплитудаи деталҳо (метр) аз релеф
+export const reliefToAmp=rel=>Math.min(rel*.22+3,400);       // амплитудаи деталҳо (метр) аз релеф
 // ---- намунагирии CPU ----
 function bil(arr,lat,lon,W,H,north){const u=((lon+180)/360)*W-.5,v=north?((90-lat)/180)*H-.5:((lat+90)/180)*H-.5;let x0=Math.floor(u),y0=Math.floor(v);const fx=u-x0,fy=v-y0;
   const wx=i=>((i%W)+W)%W,cy=j=>j<0?0:j>=H?H-1:j;const x1=wx(x0+1);x0=wx(x0);const y1=cy(y0+1);y0=cy(y0);
