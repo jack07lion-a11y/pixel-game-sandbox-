@@ -339,11 +339,11 @@ export function hud(camera){
   const from=eva?F.eva.p:H.pos,dd=Math.max(0,from.distanceTo(o.pos)-(o.d.type==='region'?0:o.R));
   _a.copy(o.pos).sub(camera.position).applyQuaternion(_q.copy(camera.quaternion).invert());
   const th=Math.tan(camera.fov*Math.PI/360),sx=(_a.x/-_a.z)/(th*camera.aspect),sy=(_a.y/-_a.z)/th,front=_a.z<0;
-  const wd=innerWidth,hg=innerHeight;let px,py,edge=false,ang=0;
+  const wd=innerWidth,hg=innerHeight;let px,py,edge=false,ang=0;const clampXY=()=>{const por=hg>wd;const l=por?20:250,r=wd-(por?20:90),t=por?150:64,b=hg-(por?120:70);px=Math.max(l,Math.min(r,px));py=Math.max(t,Math.min(b,py))};
   if(front&&Math.abs(sx)<.9&&Math.abs(sy)<.82){px=(sx*.5+.5)*wd;py=(-sy*.5+.5)*hg}
   else{edge=true;let dx=front?sx:-_a.x,dy=front?sy:-_a.y;if(!front){const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l}else{}
     const k=Math.max(Math.abs(dx)/.9,Math.abs(dy)/.82)||1;px=((dx/k)*.5+.5)*wd;py=(-(dy/k)*.5+.5)*hg;ang=Math.atan2(-dy,dx)*180/Math.PI}
-  w.style.display='block';w.classList.toggle('edge',edge);w.style.transform=`translate(${px|0}px,${py|0}px)`;wpEl.arr.style.transform=`rotate(${ang}deg)`;
+  clampXY();w.style.display='block';w.classList.toggle('edge',edge);w.style.transform=`translate(${px|0}px,${py|0}px)`;wpEl.arr.style.transform=`rotate(${ang}deg)`;
   const nm=L(o.d.n);set('wpn',nm);set('wpd',fmtD(dd))}
 export {dbgSky} from './surface.js';
 export {V};

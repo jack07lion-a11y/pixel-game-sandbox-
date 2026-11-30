@@ -6,6 +6,15 @@ import * as cam from './camera.js';
 import {regionObjs} from './pickx.js';
 
 const $=s=>document.querySelector(s);
+export const ICON={
+ sys:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)"/><ellipse cx="12" cy="12" rx="6.5" ry="2.6" transform="rotate(30 12 12)"/></svg>',
+ ship:'<svg viewBox="0 0 24 24"><path d="M12 2c3 2.6 4.6 6.2 4.2 10.2l2.3 3.4-3.4-.5L12 22l-3.1-6.9-3.4.5 2.3-3.4C7.4 8.2 9 4.6 12 2z"/><circle cx="12" cy="9" r="1.6"/></svg>',
+ look:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/></svg>',
+ menu:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
+ clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ snd:['<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>','<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 10.5a3 3 0 010 3"/></svg>','<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4.5 4.5 0 010 6"/></svg>','<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8a6 6 0 010 8M19.5 5.5a10 10 0 010 13"/></svg>'],
+ out:'<svg viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></svg>',inn:'<svg viewBox="0 0 24 24"><path d="M12 20V4M6 10l6-6 6 6"/></svg>'};
+const btn=(ic,t)=>ic+'<span class="l">'+t+'</span>';
 const tmpV=new THREE.Vector3(),labels={};
 let camera;
 const PRI={planet:0,star:0,galaxy:1,bh:1,dwarf:1,region:2,probe:3,hypo:3,nebula:3,cluster:3,pulsar:3,quasar:3,asteroid:4,comet:4,moon:5,exo:5};
@@ -103,9 +112,9 @@ export function buildMenu(){const dr=$('#list');let h='';
   grp('grpStars',o=>o.d.far&&o.d.type==='star');grp('grpNeb',o=>o.d.type==='nebula');grp('grpCl',o=>o.d.type==='cluster');grp('grpBH',o=>['bh','pulsar','quasar'].includes(o.d.type));grp('grpGal',o=>o.d.type==='galaxy');grp('grpMW',o=>o.d.type==='region'&&o.d.cosmic&&/^(arm|orionspur|mw|fermi|darkhalo)/.test(o.id));grp('grpStruct',o=>o.d.type==='region'&&o.d.cosmic&&!/^(arm|orionspur|mw|fermi|darkhalo)/.test(o.id));
   dr.innerHTML=h;dr.querySelectorAll('.it').forEach(b=>b.onclick=()=>{cam.focus(b.dataset.id);$('#drawer').classList.remove('open')})}
 const TIMES=[[1,'tm0'],[60,'tm1'],[3600,'tm2'],[86400,'tm3'],[604800,'tm4'],[2629800,'tm5'],[31557600,'tm6']];
-export function syncUI(){$('#fly').classList.toggle('on',S.mode==='fly');$('#fly').textContent='🚀 '+(S.mode==='fly'?L(UI.look):L(UI.fly));
-  {const T=TIMES.find(t=>t[0]===S.mul);$('#tm').textContent='⏱ '+(S.paused||!T?L(UI.tmP):L(UI[T[1]]))}document.querySelectorAll('.lg').forEach(b=>b.classList.toggle('on',b.dataset.l===getLang()))}
-export function applyLang(){$('#t1').textContent=L(UI.title);$('#t2').textContent=L(UI.sub);$('#menuBtn').textContent='☰ '+L(UI.menu);$('#ov').textContent='🌌 '+L(UI.system);
+export function syncUI(){$('#fly').classList.toggle('on',S.mode==='fly');$('#fly').innerHTML=btn(S.mode==='fly'?ICON.look:ICON.ship,S.mode==='fly'?L(UI.look):L(UI.fly));
+  {const T=TIMES.find(t=>t[0]===S.mul);$('#tm').innerHTML=ICON.clock+'<span>'+(S.paused||!T?L(UI.tmP):L(UI[T[1]]))+'</span>'}document.querySelectorAll('.lg').forEach(b=>b.classList.toggle('on',b.dataset.l===getLang()))}
+export function applyLang(){$('#t1').textContent=L(UI.title);$('#t2').textContent=L(UI.sub);$('#menuBtn').innerHTML=btn(ICON.menu,L(UI.menu));$('#ov').innerHTML=btn(ICON.sys,L(UI.system));
   $('#hint').textContent=L(S.mode==='fly'?UI.hintFly:UI.hint);refreshCard();buildMenu();syncUI();markLabels();showCard();
   for(const o of list){const el=labels[o.id];el.textContent=L(o.d.n);o.lbW=Math.min(200,el.textContent.length*7+18)}}
 
