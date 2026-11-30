@@ -11,6 +11,6 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.glb'
   await pg.waitForFunction(()=>COSMOS.flight&&COSMOS.flight.F&&true);
   const shot=async n=>{await pg.screenshot({path:path.join(out,`fly_${n}.png`)});console.log('shot',n)};
   const ev=(f,a)=>pg.evaluate(f,a);
-  const scenario=require(path.join(__dirname,'cosmos_fly_scen.js'));
+  const scenario=require(process.env.SCEN||path.join(__dirname,'cosmos_fly_scen.js'));
   await scenario(pg,shot,ev,scen);
   console.log('fps',await ev(()=>COSMOS.fps),'errors',JSON.stringify(errs.slice(0,6)));await b.close()})();

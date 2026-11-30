@@ -7,11 +7,12 @@ import {initSurface,updateSurface,hideSurface,atmOf,setLamp,surfaceH,prewarmEart
 import {setVegVisible} from './vegetation.js';
 import {L,U,fmt} from './i18n.js';
 import {musicSwell,musicGate} from './audio.js';
-import {sfxCharge,sfxJump,sfxArrive,sfxEngine,sfxThud} from './sfx.js';
+import {sfxCharge,sfxJump,sfxArrive,sfxEngine,sfxThud,sfxReentry} from './sfx.js';
 import {isLand} from './earthmap.js';
 import {E,isWater,cloudAt,demAt} from './earthdata.js';
 import {initVeg,updateVeg} from './vegetation.js';
 import {EPOCH_MS} from './world.js';
+import {createReentry} from './reentry.js';
 
 export const HERO_SCALE=1e-6,KH=1/HERO_SCALE,M=1e-6;   // 1 метр = 1e-6 воҳид (воҳид = 1000 км)
 export const C_U=299.792458;                             // суръати рӯшноӣ дар воҳид/сония (299 792,458 км/с)
@@ -29,10 +30,7 @@ export function preload(){if(loadStarted)return;loadStarted=true;loadVehicles().
 function toast0(){}
 let lampS,lampA;
 let plasma=null;
-function mkPlasma(){const g=new THREE.Group();const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xff8a30,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));sp.position.set(0,0,-9);g.add(sp);
-  const geo=new THREE.ConeGeometry(1,1,18,1,true);geo.rotateX(-Math.PI/2);geo.translate(0,0,.5);
-  const mk=(col,op)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.position.set(0,0,3);m.frustumCulled=false;g.add(m);return m};
-  plasma={g,sp,c1:mk(0xff7a28),c2:mk(0xffe0a0)};V.ship.add(g);g.visible=false}
+function mkPlasma(){plasma=createReentry(V.ship,V.shipInfo)}
 function mkLamps(){mkPlasma();const mk=(parent,pos,tp)=>{const l=new THREE.SpotLight(0xfff2dc,0,0,.62,.55,1.6);l.position.copy(pos);const t=new THREE.Object3D();t.position.copy(tp);parent.add(l,t);l.target=t;l.visible=false;return l};
   lampS=mk(V.ship,new V3(0,-.6,-7.2),new V3(0,-6,-40));lampA=mk(V.astro,new V3(0,1.35,-.35),new V3(0,.2,-12))}
 const toast=m=>{F.msg=m;F.msgT=3.2;const t=$('#toast');if(t){t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),3200)}};
@@ -42,6 +40,8 @@ export const landable=o=>!o.far&&['planet','moon','dwarf','asteroid','comet'].in
 const solid=o=>!(o.d.type==='region'||o.d.nonsolid||!o.anchor.visible);
 export const gOf=o=>{const g=o.d.f&&o.d.f.grav;return g>0?g:8.39e-7*o.R*1e6};   // м/с²
 const focusDist=o=>{const t=o.d.type;if(o.id==='sun')return o.R*9;if(o.d.fk)return o.R*o.d.fk;if(t==='region')return o.d.dist;return Math.max((o.ringR||o.R)*3.4,o.R*4.2)};
+// кашиши атмосфера: суръати иҷозатдода (км/с) аз баландӣ. Аз 5×h оғоз мешавад (суст шудани тадриҷӣ), дар h = 7,5 км/с (суръати мадорӣ)
+export const atmCapKms=(hm,A)=>{const x=hm/A.h;return x<1?.012+7.5*Math.pow(x,1.3):x<5?7.5*Math.pow(x,2.2):1e9};
 export const vKms=thr=>thr<.003?0:Math.pow(10,-3+thr*(Math.log10(299792.458)+3));
 function spinQ(o,out){o.spinG.matrixWorld.decompose(_sp,out,_ss);return out}
 function frameDelta(o){ // гардиши сайёра дар ин кадр (кватернион)
@@ -138,7 +138,7 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
   const HOV=25*M,lnd=best&&landable(best),gH=(F.geoO===best?F.geoH:0)*M,ground=best?Math.max(bd-gH,0):1e30;F.alt=best?ground:1e30;
   const A=best&&atmOf(best.id),hm=ground/M;
   let want=vKms(F.thr)/1000;let cap=Math.min(1.6*Math.max(ground-1*M,.5*M),C_U);
-  let vAtm=1e9;if(A&&hm<A.h){vAtm=(.012+7.5*Math.pow(hm/A.h,1.6))/1000;cap=Math.min(cap,vAtm)}      // кашиши атмосфера: суръат аз баландӣ вобаста
+  let vAtm=1e9;if(A&&hm<A.h*5){vAtm=atmCapKms(hm,A)/1000;cap=Math.min(cap,vAtm)}      // кашиши атмосфера: суръат аз баландӣ вобаста
   F.brake=want>cap*1.02&&!!best;want=Math.min(want,cap);
   if(W&&W.ph==='charge'||land)want=0;
   F.canLand=false;
@@ -190,9 +190,13 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
   ship.quaternion.copy(F.q);ship.scale.set(1,1,stretch);
   F.shipOff=(F.shipOff||new V3()).set(0,0,-shipOff).applyQuaternion(F.q);
   // плазмаи воридшавӣ ба атмосфера
-  {const s=F.speedKms,sc=A&&hm<A.h?Math.min(1,s/3):0,ht=A?Math.min(1,s/Math.max(vAtm*1000,.02))*sc*Math.min(1,Math.max(0,1-hm/A.h)*3):0;F.heat+=(ht-F.heat)*Math.min(1,dt*3);
-   if(plasma){const hh=F.heat;plasma.g.visible=hh>.02;if(hh>.02){const t=performance.now()/1000,fl=1+.14*Math.sin(t*40)+.08*Math.sin(t*73);plasma.sp.material.opacity=Math.min(.8,hh*1.0);plasma.sp.scale.setScalar((9+20*hh)*fl);
-     plasma.c1.scale.set(2.4+1.6*hh,2.4+1.6*hh,16+38*hh*fl);plasma.c1.material.opacity=.3*hh;plasma.c2.scale.set(1.2+.8*hh,1.2+.8*hh,9+20*hh*fl);plasma.c2.material.opacity=.5*hh}}}
+  {const s=F.speedKms;let ht=0;
+   if(A&&best){const x=hm/A.h,on=sm01((1.14-x)/.28),cool=1-sm01((.5-x)/.32),vf=sm01((s-.5)/5.5);ht=on*cool*vf}   // 1,14h→.86h гармшавӣ, .5h→.18h хунук шудан; аз суръат вобаста
+   F.heat+=(ht-F.heat)*Math.min(1,dt*(ht>F.heat?2.2:1.1));
+   F.heatT=Math.round(25+1650*Math.pow(F.heat,1.1));
+   if(F.heat>.1&&!F.reMsg){F.reMsg=true;toast(L(UIX.reentry))}else if(F.heat<.02)F.reMsg=false;
+   if(plasma){const t=performance.now()/1000;plasma.update(t,F.heat,1+.12*Math.sin(t*37)+.07*Math.sin(t*61)+.05*Math.sin(t*113))}
+   sfxReentry(F.heat)}
   shipFx(performance.now()/1000,F.cine?F.cine.fl:land?0:Math.max(F.thr,W&&W.ph==='charge'?.7*Math.min(1,W.t/3):0,W&&W.ph==='arrive'?1:0),spN+(W?1:0)+(F.cine?.2:0));
   F.spN=spN;
   bigNear(best,bd);if(best)hooks&&hooks.near(best,bd)}
@@ -216,7 +220,7 @@ function apStep(dt,o,steerX,steerY){const a=F.ap,sq=spinQ(o,new Q()),inv=_qi.cop
   const bw=a.d0>0?cl((a.d0-d)/Math.max(Math.min(a.d0*.45,a.hc*6),1),0,1):1;
   const prof=25+(a.hc-25)*sm01(d/Math.max(a.hc*8,1)),alt=a.A0*(1-sm01(bw))+prof*sm01(bw);   // m
   // суръат: аз газ (ё ба сарбаста), кашиши атмосфера, ва ором шудан дар наздикӣ
-  const vUser=F.thr>.003?vKms(F.thr)/1000:a.vmax,hmAlt=alt,Aa=atmOf(o.id);let vAtm=Aa&&hmAlt<Aa.h?(.012+7.5*Math.pow(hmAlt/Aa.h,1.6))/1000:1e9;
+  const vUser=F.thr>.003?vKms(F.thr)/1000:a.vmax,hmAlt=alt,Aa=atmOf(o.id);let vAtm=Aa&&hmAlt<Aa.h?atmCapKms(hmAlt,Aa)/1000:1e9;
   const v=Math.min(vUser,a.vmax*2,Math.max(vAtm,.45*d*M+3*M),C_U);
   const step=Math.min(th,v*dt/(o.R+alt*M));a.dbg={d:Math.round(d),alt:Math.round(alt),v:+(v*1000).toFixed(3),vAtm:+(vAtm*1000).toFixed(3),th};
   if(th>1e-9){_ax.crossVectors(_u,_tg);if(_ax.lengthSq()<1e-18)_ax.set(0,1,0).cross(_u);_ax.normalize();_u.applyAxisAngle(_ax,step)}
@@ -368,7 +372,7 @@ export const UIX={
   wpSet:'нишона гузошта шуд|nishon qo\'yildi|метка поставлена',alreadyNear:'Шумо аллакай наздик ҳастед|Siz allaqachon yaqinsiz|Вы уже рядом',landed:'Нишастем|Qo\'ndik|Посадка',takeoff:'Парвоз!|Uchish!|Взлёт!',
   landFirst:'Аввал ба замин нишинед|Avval yerga qo\'nib oling|Сначала посадите корабль',autoland:'Фуруди худкор…|Avto-qo\'nish…|Автопосадка…',loading:'Киштӣ бор мешавад…|Kema yuklanmoqda…|Корабль загружается…',apSet:'автопилот фаъол|avtopilot yoqildi|автопилот включён',apCancel:'Автопилот хомӯш|Avtopilot o\'chdi|Автопилот выключен',takingOff:'Оғози мотор…|Dvigatel yoqilmoqda…|Запуск двигателя…',bLandYes:'Нишастан|Qo\'nish|Посадка',bTake:'Парвоз|Uchish|Взлёт',bMap:'Харита|Xarita|Карта',mapHint:'Нуқтаро ламс кунед — киштӣ худаш меравад|Nuqtani bosing — kema o\'zi uchadi|Коснитесь точки — корабль полетит сам',noLand:'Дар ин ҷисм нишастан мумкин нест|Bu jismga qo\'nib bo\'lmaydi|Здесь посадка невозможна',footDown:'Пойи замин|Yerga tushdi|Ступил на поверхность',
   bExit:'Баромадан|Chiqish|Выйти',bBoard:'Ба киштӣ|Kemaga|В корабль',bWarp:'Телепорт|Teleport|Телепорт',bAim:'Ба нишона|Nishonga|К метке',bJump:'Ҷаҳидан|Sakrash|Прыжок',bWpX:'Нишонаро бекор|Nishonni bekor|Снять метку',
-  chg:'Заряд…|Zaryad…|Зарядка…',thr:'Газ|Gaz|Тяга',spd:'км/с|km/s|км/с',brake:'Тормози худкор|Avto-tormoz|Автоторможение',hintShip:'W/S — газ · A/D — гардиш · Кашед — самт · G — баромадан|W/S — gaz · A/D — burilish · Suring — yo\'nalish · G — chiqish|W/S — тяга · A/D — поворот · Тяните — курс · G — выйти',
+  chg:'Заряд…|Zaryad…|Зарядка…',thr:'Газ|Gaz|Тяга',spd:'км/с|km/s|км/с',brake:'Тормози худкор|Avto-tormoz|Автоторможение',reentry:'Воридшавӣ ба атмосфера|Atmosferaga kirish|Вход в атмосферу',reHeat:'Плазма|Plazma|Плазма',hintShip:'W/S — газ · A/D — гардиш · Кашед — самт · G — баромадан|W/S — gaz · A/D — burilish · Suring — yo\'nalish · G — chiqish|W/S — тяга · A/D — поворот · Тяните — курс · G — выйти',
   hintEva:'WASD — қадам · Space — ҷаҳидан · Shift — давидан · G — ба киштӣ|WASD — yurish · Space — sakrash · Shift — yugurish · G — kemaga|WASD — шаг · Space — прыжок · Shift — бег · G — в корабль'};
 const fmtD=u=>{const km=u*1000;if(km<1e4)return fmt(km,km<10?1:0)+' '+U('uKm');if(km<1e7)return fmt(km/1e3,km<1e6?0:1)+' '+U('uTkm');if(km<1.5e9)return fmt(km/1e6,0)+' '+U('uMkm');const au=u/149597.87;if(au<6e4)return fmt(au,au<100?1:0)+' '+U('uAu');const ly=u*1000/9.4607e12;return fmt(ly,ly<100?1:0)+' '+U(ly>1e6?'uMLy':'uLy')};
 function syncBtn(){const w=$('#wpx');if(w)w.style.display=F.wp?'':'none'}
@@ -393,7 +397,7 @@ export function hud(camera){
   document.getElementById('thrb').style.height=(F.thr*100).toFixed(1)+'%';
   const tv=F.thr>0?fmt(vKms(F.thr),vKms(F.thr)<10?2:0):'0';set('thrv',tv);
   set('near',(F.nearest?L(F.nearest.d.n):'')+' · '+(F.alt<1e29?fmtD(Math.max(0,F.alt)):''));
-  {const b=document.getElementById('brk');b.style.display=F.brake&&!eva?'block':'none';if(F.brake&&!eva)set('brk','⛔ '+L(UIX.brake))}
+  {const b=document.getElementById('brk'),hot=F.heat>.06&&!eva;b.style.display=(F.brake||hot)&&!eva?'block':'none';if(hot){set('brk','🔥 '+L(UIX.reHeat)+' '+String(F.heatT).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' °C');b.style.color='#ff9a4a'}else if(F.brake&&!eva){set('brk','⛔ '+L(UIX.brake));b.style.color=''}}
   // ҷойгиршавӣ: арз/тӯл, макон, вақти маҳаллӣ (аз Офтоб дар осмон)
   {const g=F.geo,o2=F.geoO;let txt='';if(g&&o2){const pp=eva?F.eva.p:H.pos,sd=new V3().copy(B.sun.pos).sub(o2.pos).normalize();let hh=localHours(o2,pp,F.geoQ,sd);if(o2.id==='earth'){const d=new Date(EPOCH_MS+S.t*1000);hh=(((d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600+g.lon/15)%24)+24)%24}const hm=Math.floor(hh)+':'+String(Math.floor((hh%1)*60)).padStart(2,'0');
     txt=(g.water||(o2.id==='earth'&&!g.land)?'🌊 ':'📍 ')+fmt(Math.abs(g.lat),1)+'°'+(g.lat>=0?'N':'S')+' '+fmt(Math.abs(g.lon),1)+'°'+(g.lon>=0?'E':'W')+(g.place?' · '+L(g.place):'')+(o2.id==='earth'&&!g.water&&g.land?' · ⛰ '+fmt(Math.max(0,F.geoH),0)+' м':'')+' · 🕒 '+hm;}
@@ -408,7 +412,7 @@ export function hud(camera){
    const bT=document.getElementById('bTake');bT.style.display=(ground&&!W)?'':'none';set('bTake','⬆ '+L(UIX.bTake));
    const nearE=!!(F.nearest&&F.nearest.id==="earth"&&F.alt<3&&E.ready),bM=document.getElementById('bMap');bM.style.display=(nearE&&!eva&&!F.landed&&!F.cine&&!W)?'':'none';
    if(F.ap){const bx=document.getElementById('wpx');bx.style.display='';}
-   document.body.dataset.cine=F.cine?'1':'0';document.getElementById('heat').style.opacity=(F.heat*.55).toFixed(2)}
+   document.body.dataset.cine=F.cine?'1':'0';{const hz=document.getElementById('heat'),fl=1+.1*Math.sin(performance.now()*.037)+.06*Math.sin(performance.now()*.091);hz.style.opacity=Math.min(1,Math.pow(F.heat,.8)*.8*fl).toFixed(2)}}
   const bJ=document.getElementById('bJump');bJ.style.display=(eva&&F.eva.gnd)?'':'none';set('bJump','⤒ '+L(UIX.bJump));
   document.body.dataset.form=eva?'eva':'ship';document.getElementById('thrw').style.display=(eva||F.landed||F.cine)?'none':'';
   // нишонаи роҳ (waypoint)

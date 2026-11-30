@@ -33,3 +33,12 @@ export function sfxEngine(on,sec=3){if(!ctx||ctx.state!=='running')return;const 
   const n=noise(4);n.loop=true;const nf=ctx.createBiquadFilter();nf.type='bandpass';nf.Q.value=.7;nf.frequency.setValueAtTime(300,t);nf.frequency.exponentialRampToValueAtTime(1800,t+sec);const ng=ctx.createGain();ng.gain.value=.5;
   o1.connect(lp);o2.connect(lp);n.connect(nf);nf.connect(ng);ng.connect(lp);lp.connect(g);g.connect(out);o1.start(t);o2.start(t);n.start(t);eng={g,o1,o2,n}}
 export function sfxThud(){if(!ok())return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(28,t+.5);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g);g.connect(out);o.start(t);o.stop(t+.8)}
+
+// воридшавӣ ба атмосфера: ғурриши шуои шуршуда + ларзиши паст (шиддат аз 0..1)
+let re=null;
+export function sfxReentry(k){if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime;
+  if(k>.03&&!re&&ok()){const n=noise(4);n.loop=true;const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=.6;bp.frequency.value=500;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;const g=ctx.createGain();g.gain.value=.0001;
+    const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=38;const og=ctx.createGain();og.gain.value=.3;o.connect(og);og.connect(lp);n.connect(bp);bp.connect(lp);lp.connect(g);g.connect(out);n.start(t);o.start(t);re={g,bp,n,o,og}}
+  if(!re)return;
+  if(k<.02){const e=re;re=null;e.g.gain.cancelScheduledValues(t);e.g.gain.setTargetAtTime(0,t,.25);setTimeout(()=>{try{e.n.stop();e.o.stop()}catch(x){}},1500);return}
+  re.g.gain.setTargetAtTime(Math.min(.8,.05+.9*Math.pow(k,1.1)),t,.2);re.bp.frequency.setTargetAtTime(350+900*k,t,.3);re.og.gain.setTargetAtTime(.1+.5*k,t,.3)}
