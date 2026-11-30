@@ -54,7 +54,7 @@ export function loadEarth(){if(_p)return _p;const u=urls();
       E.trait[0][i]=veg;E.trait[1][i]=sand;E.trait[2][i]=snow;E.trait[3][i]=wet}}
     // дарёҳо: ниқоб (канвас)
     const rc=document.createElement('canvas');rc.width=4096;rc.height=2048;const g=rc.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,4096,2048);g.strokeStyle='#fff';g.lineCap='round';g.lineJoin='round';
-    for(const r of rj.rivers){g.lineWidth=r.w===3?5.5:r.w===2?3.6:2.4;for(const pl of r.p){g.beginPath();for(let k=0;k<pl.length;k+=2){const lon=pl[k]/20,lat=pl[k+1]/20,X=(lon+180)/360*4096,Y=(90-lat)/180*2048;k?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke()}}
+    for(const r of rj.rivers){g.lineWidth=r.w===3?3.2:r.w===2?2.2:1.5;for(const pl of r.p){g.beginPath();for(let k=0;k<pl.length;k+=2){const lon=pl[k]/20,lat=pl[k+1]/20,X=(lon+180)/360*4096,Y=(90-lat)/180*2048;k?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke()}}
     E.riverCanvas=rc;E.riverNames=rj.top;E.rivers=rj.rivers;
     // бофтҳо
     const mk=(data,w,h,fmt,type,filt)=>{const t=new THREE.DataTexture(data,w,h,fmt,type);t.minFilter=filt||THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.generateMipmaps=false;t.needsUpdate=true;return t};

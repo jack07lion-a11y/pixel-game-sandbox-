@@ -211,7 +211,7 @@ export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
     if(o.tier===0&&o.id!=='sun')af*=(window.__pb||1);
     const s=Math.max(1,af*dist/o.R);if(Math.abs(s-o.s)>1e-4*o.s){o.s=s;o.body.scale.setScalar(s);o.body.updateMatrixWorld(true)}
     if(o.id==='sun'){const cap=2e9/o.s,R=o.R,f0=Math.min(1,Math.max(0,(80*R-dist)/(60*R))),f=f0*f0*(3-2*f0);for(const sp of o.sunSp){const b=sp.userData.base;sp.scale.setScalar(Math.min(b,cap,Math.max(dist*.04,b*f)))}}
-    if(o.ol){const px=o.R*s/dist*k;const v=px>9;if(o.ol.visible!==v)o.ol.visible=v}
+    if(o.ol){const px=o.R*s/dist*k;const v=px>9&&!o.hideGlobe;if(o.ol.visible!==v)o.ol.visible=v}
     if(o.mesh&&o.mesh.geometry.attributes.color&&o.id!=='sun'&&(t==='planet'||t==='dwarf'||t==='moon'||t==='asteroid'||t==='hypo'||t==='comet')){ // LOD: аз дур шабакаи сабук
       const g=o.mesh.geometry;if(o.hiGeo===undefined){o.hiGeo=g.attributes.position.count>1500?g:null;
         if(o.hiGeo){const ca=g.attributes.color,n=ca.count;let r=0,gg=0,b=0;for(let i=0;i<n;i+=7){r+=ca.getX(i);gg+=ca.getY(i);b+=ca.getZ(i)}const m=Math.ceil(n/7),lo=new THREE.IcosahedronGeometry(1,n>9000?3:1),c=new Float32Array(lo.attributes.position.count*3);for(let i=0;i<c.length;i+=3){c[i]=r/m;c[i+1]=gg/m;c[i+2]=b/m}lo.setAttribute('color',new THREE.BufferAttribute(c,3));o.loGeo=lo}}

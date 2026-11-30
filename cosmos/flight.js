@@ -75,7 +75,7 @@ export function enter(camera){const o=B[S.focus]||B.earth;F.form='ship';F.landed
   const d=Math.max(focusDist(o),o.R*2.6);H.pos.copy(o.pos).addScaledVector(dir,d);
   const to=_b.copy(o.pos).sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(cl(to.y,-1,1));F.roll=0;shipQuat(F.q);F.camQ.copy(F.q);S.tw=null;
   F.wp=null;preload();$('#wp')&&($('#wp').style.display='none')}
-export function leave(){musicGate(1);F.cine=null;F.ap=null;sfxEngine(false,.4);document.body.dataset.cine='0';F.flash=0;hideSurface();if(V.ship)V.ship.visible=false;if(V.astro)V.astro.visible=false;$('#fade')&&($('#fade').style.opacity=0);F.warp=null}
+export function leave(){{const eo=B.earth;if(eo&&eo.mesh){eo.mesh.visible=true;if(eo.clouds)eo.clouds.visible=true;eo.hideGlobe=false;F.capEarth=false}}musicGate(1);F.cine=null;F.ap=null;sfxEngine(false,.4);document.body.dataset.cine='0';F.flash=0;hideSurface();if(V.ship)V.ship.visible=false;if(V.astro)V.astro.visible=false;$('#fade')&&($('#fade').style.opacity=0);F.warp=null}
 
 export const canExit=()=>H.pos.length()<1e8&&(!!F.landed||!F.nearest||F.dN>F.nearest.R*20);
 export function toggleEva(){if(!V.ready){toast(L(UIX.loading));return}
@@ -113,6 +113,7 @@ export function update(dt,camera,hooks){
   if(!V.ready){camera.position.copy(H.pos).addScaledVector(AY,40*M);F.camRel.set(0,40*M,0);if(!F.loadToast||F.loadToast<performance.now()-4000){F.loadToast=performance.now();toast(L(UIX.loading))}_m.lookAt(F.camRel,_b.set(0,0,0),AY);camera.quaternion.setFromRotationMatrix(_m);return}
   const ship=V.ship,astro=V.astro;
   // ---- дар чаҳорчӯбаи сайёра (гардиш ва ҳаракати орбиталии он): аввал ҷойивазкунӣ, баъд ҷисми наздик ----
+  {const eo=B.earth;if(eo&&eo.mesh){const hide=!!F.capEarth&&S.mode==='fly';if(eo.mesh.visible===hide){eo.mesh.visible=!hide;if(eo.clouds)eo.clouds.visible=!hide;eo.hideGlobe=hide}}}
   F.n=(F.n||0)+1;const pv=F.nearest,pdN=F.dN;
   const cin=F.cine&&F.cine.o,low=pv&&landable(pv)&&pdN<.1;     // <100 км: атмосфера бо сайёра ҳамгардиш мекунад
   const fb=F.landed||F.eva.gnd||cin||(pv&&pdN<pv.R*6?pv:null);
@@ -335,17 +336,18 @@ export function heroPass(camera){
   const ref=F.form==='eva'?F.eva.p:H.pos,sd=new V3().copy(sun.pos).sub(ref).normalize();heroSun.position.copy(sd).multiplyScalar(10);
   // саҳни замин ва осмон
   const e=F.eva,altM=F.alt/M;let o=null;
-  if(F.form==='eva')o=e.gnd||(F.nearest&&landable(F.nearest)&&altM<2e5?F.nearest:null);
-  else o=F.landed||(F.nearest&&landable(F.nearest)&&altM<2e5?F.nearest:null);
-  if(o&&altM<2e5){
+  if(F.form==='eva')o=e.gnd||(F.nearest&&landable(F.nearest)&&altM<(F.nearest.id==='earth'&&E.ready?1.5e6:2e5)?F.nearest:null);
+  else o=F.landed||(F.nearest&&landable(F.nearest)&&altM<(F.nearest.id==='earth'&&E.ready?1.5e6:2e5)?F.nearest:null);
+  const capLim=o&&o.id==='earth'&&E.ready?1.5e6:2e5;
+  if(o&&altM<capLim){
     const P=F.form==='eva'?e.p:H.pos,up=new V3().copy(P).sub(o.pos).normalize(),gp=new V3().copy(o.pos).addScaledVector(up,o.R);
     const fwd=F.form==='eva'?e.hd.clone():(F.landed?F.hd.clone():fwdOf(F.q,new V3()));
     updateSurface(o,up,fwd,gp,cp,spinQ(o,new Q()),sd,Math.max(0,altM),KH,F.water);
     const A=atmOf(o.id),day=up.dot(sd);amb.intensity=A?.9+.6*cl(day+.2,0,1):.9;
-    updateVeg(o,P,up,spinQ(o,new Q()),cp,KH,Math.max(0,altM),true);
+    updateVeg(o,P,up,spinQ(o,new Q()),cp,KH,Math.max(0,altM),true);F.capEarth=o.id==='earth'&&altM<1.3e6;
     // абр: аз миён гузаштан — сафедшавӣ (экран), вобаста ба қабати абр ~2800 м
     if(o.id==='earth'&&F.geo){const cv=cloudAt(F.geo.lat,F.geo.lon),dn=Math.max(0,1-Math.abs(altM+(F.geoH||0)-2800)/550)*cl((cv-.12)*3,0,1);F.whiteout=dn*.8}else F.whiteout=0;
-  }else{hideSurface();amb.intensity=.9;updateVeg(null,null,null,null,null,KH,0,false);F.whiteout=0}
+  }else{hideSurface();amb.intensity=.9;updateVeg(null,null,null,null,null,KH,0,false);F.whiteout=0;F.capEarth=false}
   // фанарҳо: шаб (Офтоб дар зери уфуқ) → фанари киштӣ / кайҳоннавард
   {let night=0;if(o&&altM<2e5){const up=new V3().copy(F.form==='eva'?e.p:H.pos).sub(o.pos).normalize();night=1-cl((up.dot(sd)+.12)/.2,0,1)}
    const eva=F.form==='eva',on=night>.02,Ls=lampS,La=lampA;if(Ls){Ls.visible=on&&!eva;La.visible=on&&eva;Ls.intensity=night*5200;La.intensity=night*900;
@@ -433,3 +435,4 @@ export async function prewarm(renderer){const wait=ms=>new Promise(r=>setTimeout
   for(let i=0;i<80&&!(V.ready&&E.ready);i++)await wait(250);if(!(V.ready&&E.ready))return;await wait(400);
   await prewarmEarth(renderer,heroScene,heroCam,skyScene,(on,st)=>{if(on){const s={sv:V.ship.visible,av:V.astro.visible,ls:lampS.visible,la:lampA.visible,pg:plasma&&plasma.g.visible};V.ship.visible=V.astro.visible=lampS.visible=lampA.visible=true;lampS.intensity=lampA.intensity=1;if(plasma)plasma.g.visible=true;setVegVisible(true);return s}
      else{V.ship.visible=st.sv;V.astro.visible=st.av;lampS.visible=st.ls;lampA.visible=st.la;lampS.intensity=lampA.intensity=0;if(plasma)plasma.g.visible=st.pg;setVegVisible(false)}})}
+export {dbgSurf} from './surface.js';
