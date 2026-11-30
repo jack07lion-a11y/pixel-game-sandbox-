@@ -26,7 +26,7 @@ export const heightAt=(lat,lon,x,y,z)=>{const h=demAt(lat,lon);if(isWater(lat,lo
 
 let _p=null;
 export function loadEarth(){if(_p)return _p;const u=urls();
-  _p=(async()=>{const [ci,wi,di,rj]=await Promise.all([loadImg(u.color),loadImg(u.water),loadImg(u.dem),fetch(u.rivers).then(r=>r.json())]);
+  _p=(async()=>{const [ci,wi,di,rj,cli]=await Promise.all([loadImg(u.color),loadImg(u.water),loadImg(u.dem),fetch(u.rivers).then(r=>r.json()),loadImg(u.clouds)]);
     const W=E.W,H=E.H,col=px(ci,W,H),wp=px(wi,W,H),dp=px(di,W,H),N=W*H;
     E.col=col;E.wat=new Float32Array(N);E.dem=new Float32Array(N);E.rel=new Float32Array(N);
     for(let i=0;i<N;i++){E.wat[i]=wp[i*4]>128?1:0;const v=dp[i*4]/255;E.dem[i]=E.wat[i]&&v<.02?0:v*v*8900}
@@ -67,5 +67,9 @@ export function loadEarth(){if(_p)return _p;const u=urls();
     E.tex.wat=mk(wt,W,H,THREE.RedFormat,THREE.UnsignedByteType);
     const ct=new THREE.CanvasTexture(ci);ct.colorSpace=THREE.NoColorSpace;ct.anisotropy=4;ct.wrapS=THREE.RepeatWrapping;E.tex.col=ct;
     const rt=new THREE.CanvasTexture(rc);rt.wrapS=THREE.RepeatWrapping;rt.anisotropy=4;E.tex.river=rt;
+    {const cw=1024,ch=512,cd=px(cli,cw,ch);E.cloud=new Float32Array(cw*ch);for(let i=0;i<cw*ch;i++)E.cloud[i]=cd[i*4]/255;E.cw=cw;E.ch=ch;
+     const clt=new THREE.CanvasTexture(cli);clt.wrapS=THREE.RepeatWrapping;clt.colorSpace=THREE.NoColorSpace;E.tex.cloud=clt}
     E.ready=true;return E})().catch(e=>{E.err=e;console.error('earth data',e);return E});
   return _p}
+
+export const cloudAt=(lat,lon)=>{if(!E.ready||!E.cloud)return 0;const u=((lon+180)/360)*E.cw-.5,v=((90-lat)/180)*E.ch-.5,x=((Math.round(u)%E.cw)+E.cw)%E.cw,y=Math.min(E.ch-1,Math.max(0,Math.round(v)));return E.cloud[y*E.cw+x]};

@@ -10,4 +10,6 @@ export function applyEarthGlobe(o){if(!E.ready||!o||!o.mesh)return;
   const dispF=d=>{const la=d.lat/D2R,lo=d.lon/D2R;if(isWater(la,lo))return 0;return demAt(la,lo)/6371000*9};
   const geo=lowPoly(34,colF,dispF,3);o.mesh.geometry.dispose();o.mesh.geometry=geo;
   if(o.ol){o.ol.geometry=geo}
+  if(o.clouds&&E.tex.cloud){const ct=E.tex.cloud.clone();ct.offset.set(.25,0);ct.needsUpdate=true;o.clouds.geometry.dispose();o.clouds.geometry=new THREE.SphereGeometry(1,72,44);
+    o.clouds.material=new THREE.MeshBasicMaterial({color:0xffffff,alphaMap:ct,transparent:true,opacity:.92,depthWrite:false});o.clouds.scale.setScalar(o.R*1.012)}
   o.globeReal=true}

@@ -7,14 +7,15 @@ import {L,U,fmt} from './i18n.js';
 import {musicSwell,musicGate} from './audio.js';
 import {sfxCharge,sfxJump,sfxArrive} from './sfx.js';
 import {isLand} from './earthmap.js';
-import {E,isWater} from './earthdata.js';
+import {E,isWater,cloudAt} from './earthdata.js';
+import {initVeg,updateVeg} from './vegetation.js';
 import {EPOCH_MS} from './world.js';
 
 export const HERO_SCALE=1e-6,KH=1/HERO_SCALE,M=1e-6;   // 1 метр = 1e-6 воҳид (воҳид = 1000 км)
 export const C_U=299.792458;                             // суръати рӯшноӣ дар воҳид/сония (299 792,458 км/с)
 export const heroScene=new THREE.Scene(),heroCam=new THREE.PerspectiveCamera(50,1,.05,3e5);heroScene.add(heroCam);
 const amb=new THREE.AmbientLight(0x9a98d8,.9),heroSun=new THREE.DirectionalLight(0xfff0d0,3.0);heroScene.add(amb,heroSun,heroSun.target);
-export const skyScene=new THREE.Scene();initSurface(heroScene,skyScene);
+export const skyScene=new THREE.Scene();initSurface(heroScene,skyScene);initVeg(heroScene);
 const $=s=>document.querySelector(s);
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const V3=THREE.Vector3,Q=THREE.Quaternion;
@@ -271,7 +272,10 @@ export function heroPass(camera){
     const fwd=F.form==='eva'?e.hd.clone():(F.landed?F.hd.clone():fwdOf(F.q,new V3()));
     updateSurface(o,up,fwd,gp,cp,spinQ(o,new Q()),sd,Math.max(0,altM),KH,F.water);
     const A=atmOf(o.id),day=up.dot(sd);amb.intensity=A?.9+.6*cl(day+.2,0,1):.9;
-  }else{hideSurface();amb.intensity=.9}
+    updateVeg(o,P,up,spinQ(o,new Q()),cp,KH,Math.max(0,altM),true);
+    // абр: аз миён гузаштан — сафедшавӣ (экран), вобаста ба қабати абр ~2800 м
+    if(o.id==='earth'&&F.geo){const cv=cloudAt(F.geo.lat,F.geo.lon),dn=Math.max(0,1-Math.abs(altM+(F.geoH||0)-2800)/550)*cl((cv-.12)*3,0,1);F.whiteout=dn*.8}else F.whiteout=0;
+  }else{hideSurface();amb.intensity=.9;updateVeg(null,null,null,null,null,KH,0,false);F.whiteout=0}
   // фанарҳо: шаб (Офтоб дар зери уфуқ) → фанари киштӣ / кайҳоннавард
   {let night=0;if(o&&altM<2e5){const up=new V3().copy(F.form==='eva'?e.p:H.pos).sub(o.pos).normalize();night=1-cl((up.dot(sd)+.12)/.2,0,1)}
    const eva=F.form==='eva',on=night>.02,Ls=lampS,La=lampA;if(Ls){Ls.visible=on&&!eva;La.visible=on&&eva;Ls.intensity=night*5200;La.intensity=night*900;
@@ -308,7 +312,7 @@ export function initHUD(){
 let hudN=0,last={};
 export function hud(camera){
   if(S.mode!=='fly')return;
-  document.getElementById('flash').style.opacity=F.flash||0;
+  document.getElementById('flash').style.opacity=Math.max(F.flash||0,F.whiteout||0);
   const eva=F.form==='eva',W=F.warp,t=(k,v)=>{if(last[k]!==v){last[k]=v;return true}return false};
   const set=(id,txt)=>{if(t(id,txt))document.getElementById(id).textContent=txt};
   // суръат

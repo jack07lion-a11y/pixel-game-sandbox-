@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import {BODIES} from './data.js';
 import {genMoons,AKM,ECC} from './moons.js';
 import {DWARFS,DW_MOONS,ASTEROIDS,COMETS,PROBES,REGIONS} from './small.js';
+import {SATS} from './satbodies.js';
+import satellite from './lib/sat.js';
 import {EXTRA_MOONS,EXTRA_AST,EXTRA_COMETS,EXTRA_INTER,HYPO,EXTRA_REGIONS,STREAMS,FAR} from './extra.js';
 import {BOOK} from './bookfacts.js';
 import {COSMIC,COSMIC_REGIONS} from './cosmic.js';
@@ -47,7 +49,7 @@ for(const d of BODIES)if(d.type==='moon'&&AKM[d.id]){d.orb=AKM[d.id]/1000;if(ECC
 const dia=(arr)=>arr.forEach(d=>{if(d.f&&d.f.diam!=null)d.R=d.f.diam/2000});
 const moonsG=genMoons({});
 for(const m of moonsG)m.orb=m.f.dist; // ҳазор км = воҳид
-const ALL=[...BODIES,...moonsG,...DWARFS,...DW_MOONS,...ASTEROIDS,...COMETS,...PROBES,...REGIONS,...EXTRA_MOONS,...EXTRA_AST,...EXTRA_COMETS,...EXTRA_INTER,...HYPO,...EXTRA_REGIONS,...STREAMS,...FAR,...COSMIC,...COSMIC_REGIONS];
+const ALL=[...BODIES,...moonsG,...DWARFS,...DW_MOONS,...ASTEROIDS,...COMETS,...PROBES,...SATS,...REGIONS,...EXTRA_MOONS,...EXTRA_AST,...EXTRA_COMETS,...EXTRA_INTER,...HYPO,...EXTRA_REGIONS,...STREAMS,...FAR,...COSMIC,...COSMIC_REGIONS];
 {const seen=new Set();for(const d of ALL){if(seen.has(d.id))throw new Error('dup id '+d.id);seen.add(d.id)}}
 dia(ALL);
 // ҳалқа: бандҳо [r0,r1,alpha,rgb] бо як R
@@ -159,6 +161,7 @@ function tails(){for(const o of list){if(o.d.type!=='comet')continue;
 // ---------- ҳаракат (Кеплер) ----------
 function kepler(M,e){let E=M+e*Math.sin(M);for(let i=0;i<6;i++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));return E}
 function place(o){const d=o.d;
+  if(d.sat){if(!d._rec)d._rec=satellite.twoline2satrec(d.sat[0],d.sat[1]);const pv=satellite.propagate(d._rec,new Date(EPOCH_MS+S.t*1000));if(pv&&pv.position){const p=pv.position,ce=.9174,se=.3978;o.anchor.position.set(p.x/1000,(-p.y*se+p.z*ce)/1000,(p.y*ce+p.z*se)/1000)}return}
   if(d.type==='region'){if(d.dyn==='troj'){const th=(B.jupiter.nu||0)+1.047,R=dW(5.203);o.anchor.position.copy(orb3(B.jupiter.d.inc,B.jupiter.d.Om,R*Math.cos(th),R*Math.sin(th)))}return}
   if(d.pos&&!d.parent){if(d.spin)o.spinG.rotation.y=S.t/d.spin*6.2832;return}
   if(d.l2){const p=B.earth.anchor.position;o.anchor.position.copy(p).addScaledVector(tmpV.copy(p).normalize(),1500);return}
