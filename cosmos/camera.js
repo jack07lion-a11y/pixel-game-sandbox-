@@ -9,6 +9,7 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();
 export const MAXD=1e23;
 import * as flight from './flight.js';
+import {musicSwell} from './audio.js';
 export {heroScene,skyScene,heroCam,KH,HERO_SCALE} from './flight.js';
 export {keys,joy} from './state.js';
 export const LV=[1];
@@ -42,7 +43,7 @@ export const preload=()=>flight.preload();
 export function update(dt,camera){
   if(S.mode==='look'){const o=B[S.focus];const now=performance.now()/1000;
     if(S.tw){const tw=S.tw,u=cl((now-tw.t0)/tw.dur,0,1),e=ease(u);S.tgt.copy(tw.from).lerp(B[tw.id].pos,e);S.dist=Math.exp(Math.log(tw.d0)+(Math.log(tw.d1)-Math.log(tw.d0))*e);
-      if(S.auto&&S.focus!=='sun')autoAlign(o,dt,3.2);if(u>=1){S.tw=null;S.dist=tw.d1;hooks.arrive(o)}}
+      if(S.auto&&S.focus!=='sun')autoAlign(o,dt,3.2);if(u>=1){S.tw=null;S.dist=tw.d1;hooks.arrive(o);if(['planet','star','dwarf'].includes(o.d.type))musicSwell()}}
     else{S.tgt.copy(o.pos);S.dist=Math.exp(Math.log(S.dist)+(Math.log(S.distGoal)-Math.log(S.dist))*(1-Math.exp(-dt*10)));
       if(S.auto&&S.focus!=='sun'&&!dragging&&Math.abs(S.vyaw)<.05)autoAlign(o,dt,1.2)}
     if(!dragging){S.yaw+=S.vyaw*dt;S.pitch=cl(S.pitch+S.vpitch*dt,-1.5,1.5);const k=Math.exp(-dt*3.2);S.vyaw*=k;S.vpitch*=k}

@@ -4,6 +4,7 @@ import {S,B,list,H,AY,keys,joy} from './state.js';
 import {V,loadVehicles,poseAstro,shipFx} from './vehicles.js';
 import {initSurface,updateSurface,hideSurface,atmOf} from './surface.js';
 import {L,U,fmt} from './i18n.js';
+import {musicSwell} from './audio.js';
 
 export const HERO_SCALE=1e-6,KH=1/HERO_SCALE,M=1e-6;   // 1 метр = 1e-6 воҳид (воҳид = 1000 км)
 export const C_U=299.792458;                             // суръати рӯшноӣ дар воҳид/сония (299 792,458 км/с)
@@ -142,8 +143,10 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
   F.shipOff=(F.shipOff||new V3()).set(0,0,-shipOff).applyQuaternion(F.q);
   shipFx(performance.now()/1000,land?0:Math.max(F.thr,W&&W.ph==='charge'?.7*Math.min(1,W.t/3):0,W&&W.ph==='arrive'?1:0),spN+(W?1:0));
   F.spN=spN;
-  if(best)hooks&&hooks.near(best,bd)}
+  bigNear(best,bd);if(best)hooks&&hooks.near(best,bd)}
 
+let swId='';
+function bigNear(o,d){if(!o)return;const big=['planet','star','dwarf'].includes(o.d.type)||o.R>1500;if(!big)return;if(swId!==o.id&&d<o.R*5){swId=o.id;musicSwell()}else if(swId===o.id&&d>o.R*25)swId=''}
 function warpStep(dt,camera){const w=F.warp;w.t+=dt;const fade=$('#fade'),chg=$('#chg');
   if(w.ph==='charge'){const u=w.t/3.4;if(chg){chg.style.display='block';chg.firstElementChild.style.width=(u*100|0)+'%'}F.flash=0;
     if(u>=1){w.ph='jump';w.t=0;if(chg)chg.style.display='none'}}
@@ -207,7 +210,7 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
   if(F.landed){const su=upAt(F.landed,H.pos).clone();F.hd.addScaledVector(su,-F.hd.dot(su)).normalize();basis(new V3().crossVectors(F.hd,su).normalize(),su,F.hd.clone().negate(),F.q)}
   ship.quaternion.copy(F.q);ship.scale.set(1,1,1);F.shipOff=new V3();
   shipFx(performance.now()/1000,0,0);
-  if(best)hooks&&hooks.near(best,bd)}
+  bigNear(best,bd);if(best)hooks&&hooks.near(best,bd)}
 
 // ---------- мавҷудияти саҳнаи hero (ҳар кадр пеш аз кашидан) ----------
 const wpEl={};
