@@ -115,6 +115,8 @@ for(const o of list){const p=o.d.parent;if(p){o.parent=B[p];B[p].children.push(o
   else if(t==='moon'||t==='dwarf'||t==='asteroid')k=2;else if(t==='comet'||t==='probe'||t==='hypo'||t==='exo')k=3;else k=-1;
   o.tier=k;o.dustF=1}}
 const TIER_FULL=[0,3,.6,.3],TIER_DUST=[0,25,6,3];
+const PLC_COL={mercury:0xb8b0a8,venus:0xf0c070,earth:0x5fa8ff,mars:0xff7a50,jupiter:0xe8b070,saturn:0xf0d890,uranus:0x80e8f0,neptune:0x5a80ff},PLC=Object.keys(PLC_COL);
+
 // чароғи ситора барои экзосайёраҳо
 for(const o of list)if(o.far&&o.d.type==='star'&&o.children.length)o.anchor.add(new THREE.PointLight(0xfff0d0,3.2,0,0));
 // диапазони намоёни моҳҳо
@@ -189,6 +191,9 @@ export function updateWorld(){for(const o of list)o.prevPos.copy(o.pos);trojRot.
 const FLOOR={bh:.003,pulsar:.003,quasar:.004,nebula:.006,cluster:.005,galaxy:.0035,exo:.0042,star:.0042,planet:.0042,dwarf:.0042,moon:.0042,hypo:.0042,asteroid:.0016,comet:.0016,probe:.0016};
 const _fw=new THREE.Vector3();
 export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
+  {const trv=!!(B[S.focus]&&B[S.focus].d.dyn==='troj');const tr=trojRot.parent&&trojRot.parent.parent;if(tr&&tr.visible!==trv)tr.visible=trv;
+   if(!window.__plcDone){window.__plcDone=1;for(const id of PLC){const ol=B[id]&&B[id].orbitLine;if(ol){ol.material.color.setHex(PLC_COL[id]);ol.material.blending=THREE.AdditiveBlending;ol.material.needsUpdate=true}}}
+   const k=.25+.6*Math.min(1,Math.max(0,(Math.log10(Math.max(S.dist,1))-5.4)/.8));for(const id of PLC){const ol=B[id]&&B[id].orbitLine;if(ol&&ol.material.opacity!==k)ol.material.opacity=k}}
   {const dS=cp.length();if(window.__web&&window.__web.visible!==(dS>4e9))window.__web.visible=dS>4e9}
   {const dS=cp.length();if(regionVis.visible!==(dS<1.2e6||S.mode==='fly'||(B[S.focus]&&B[S.focus].d.type==='region')))regionVis.visible=(dS<1.2e6||S.mode==='fly'||(B[S.focus]&&B[S.focus].d.type==='region'))}
   {const dS=cp.length(),ov=dS>2.5e7;if(window.__oortP&&window.__oortP.visible!==ov)window.__oortP.visible=ov;if(HP&&HP[0]){HP[0].visible=HP[1].visible=ov&&cp.length()>HP[2]*.8}}
@@ -205,7 +210,7 @@ export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
     if(o.anchor.visible!==show)o.anchor.visible=show;if(!show)continue;
     let af=FLOOR[t]||.002;if(d.far&&t==='star')af=.0028;else if(t==='planet'||t==='dwarf'||t==='star'||t==='moon'||t==='hypo'||t==='exo'){af=Math.max(FLOOR[t]*Math.pow(Math.max(d.R*1000/6371,1e-3),.35),.0016)}
     if(o.tier>0&&o.id!==S.focus){const dA=dist/AU,f0=TIER_FULL[o.tier],f1=TIER_DUST[o.tier];let f=Math.min(1,Math.max(0,(f1-dA)/(f1-f0)));f=f*f*(3-2*f);o.dustF=f;af*=(o.tier>=2?.1:.2)+(o.tier>=2?.9:.8)*f;if(o.mesh&&o.mesh.material&&o.mesh.material.color&&Math.abs((o._tint||1)-(.42+.58*f))>.05){o._tint=.42+.58*f;o.mesh.material.color.setScalar(o._tint)}if(t==='dwarf'&&o.orbitLine&&o.orbitLine.visible!==(f>.3))o.orbitLine.visible=f>.3}else o.dustF=1;
-    if(o.tier===0&&o.id!=='sun')af*=(window.__pb||1.5);
+    if(o.tier===0&&o.id!=='sun')af*=(window.__pb||1.9);
     const s=Math.max(1,af*dist/o.R);if(Math.abs(s-o.s)>1e-4*o.s){o.s=s;o.body.scale.setScalar(s);o.body.updateMatrixWorld(true)}
     if(o.id==='sun'){const cap=2e9/o.s;for(const sp of o.sunSp)sp.scale.setScalar(Math.min(sp.userData.base,cap))}
     if(o.ol){const px=o.R*s/dist*k;const v=px>9;if(o.ol.visible!==v)o.ol.visible=v}

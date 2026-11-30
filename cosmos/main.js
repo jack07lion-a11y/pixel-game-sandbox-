@@ -33,7 +33,7 @@ cam.initInput(cv,(x,y,dbl)=>{const o=pick(x,y);
   if(o){if(dbl&&S.focus===o.id)cam.zoom(.4);else cam.focus(o.id)}
   else if(dbl){S.pan.set(0,0,0)}else{S.cardOpen=false;$('#card').classList.remove('open');$('#info').style.display=''}});
 const farList=list.filter(o=>o.far&&!o.parent),lastFarCam=new THREE.Vector3();let farDirty=true;
-updateWorld();S.tgt.copy(B.sun.pos);cam.focus('sun',true);S.dist=S.distGoal=2.4e6*Math.max(1,.9/(innerWidth/innerHeight));S.pitch=.42;
+updateWorld();S.tgt.copy(B.sun.pos);cam.focus('sun',true);S.dist=S.distGoal=2.4e6*1.15*Math.max(1,.9/(innerWidth/innerHeight));S.pitch=.75;
 let last=performance.now(),fpsA=0,fpsN=0,fps=60;
 const showPerf=/[?&]perf/.test(location.search);if(showPerf)$('#fps').style.opacity=1;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=performance.now();

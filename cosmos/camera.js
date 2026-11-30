@@ -57,7 +57,7 @@ function cineUpdate(dt,camera,now){const tw=S.tw,o=B[tw.id],el=now-tw.t0,p1=tmp2
   if(u2>=1){const off=tmp.copy(camera.position).sub(o.pos),len=off.length()||1;S.tgt.copy(o.pos);S.pan.set(0,0,0);S.dist=S.distGoal=tw.d1;S.yaw=Math.atan2(off.x,off.z);S.pitch=cl(Math.asin(cl(off.y/len,-1,1)),-1.4,1.4);S.tw=null;cineStop();
     hooks.arrive(o);if(['planet','star','dwarf'].includes(o.d.type))musicSwell();}}
 export function overview(){const sun=B.sun;S.noCard=true;S.focus='sun';S.auto=false;if(S.mode==='fly')setMode('look',true);
-  const eff=S.tgt.clone().add(S.pan);S.tw={t0:performance.now()/1000,dur:2.6,from:eff,d0:S.dist,d1:2.4e6*Math.max(1,.9/(innerWidth/innerHeight)),id:'sun'};S.pan.set(0,0,0);S.distGoal=2.4e6*Math.max(1,.9/(innerWidth/innerHeight));S.pitch=.42;hooks.changed(sun)}
+  const eff=S.tgt.clone().add(S.pan);S.tw={t0:performance.now()/1000,dur:2.6,from:eff,d0:S.dist,d1:2.4e6*1.15*Math.max(1,.9/(innerWidth/innerHeight)),id:'sun'};S.pan.set(0,0,0);S.distGoal=2.4e6*1.15*Math.max(1,.9/(innerWidth/innerHeight));S.pitch=.75;hooks.changed(sun)}
 export function zoom(f){S.prev=null;const o=B[S.focus];S.distGoal=cl(S.distGoal*f,minDistFor(o),MAXD);if(S.tw&&S.tw.d1!=null)S.tw.d1=cl(S.tw.d1*f,minDistFor(o),MAXD)}
 export function setMode(m,toSun){if(S.mode===m)return;cineStop();const prev=S.mode;S.mode=m;document.body.dataset.mode=m;
   if(m==='fly'){flight.enter(hooks.camera);S.tw=null}
