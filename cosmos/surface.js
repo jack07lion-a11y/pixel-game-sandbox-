@@ -164,3 +164,13 @@ export function surfaceH(o,P,sq){if(o.id!=='earth'||!E.ready||!S0.L0||S0.o!==o)r
   _iq.copy(sq).invert();_w.copy(P).sub(o.pos).normalize().multiplyScalar(o.R*1e6).applyQuaternion(_iq);       // нуқтаи сатҳи баҳр дар чаҳорчӯбаи сайёра (м)
   const d=_w.clone().normalize(),lat=Math.asin(Math.max(-1,Math.min(1,d.y)))*180/Math.PI,lon=Math.atan2(d.x,d.z)*180/Math.PI;
   return heightAt(lat,lon,_w.x-S0.L0.x,_w.y-S0.L0.y,_w.z-S0.L0.z)}
+
+// пешакӣ-таёр кардани шейдерҳо ва бофтҳо (то ки ворид шудан ба Замин «лаг» накунад)
+export async function prewarmEarth(renderer,heroScene,heroCam,skyScene,extra){
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  try{for(const k of['dem','trait','rel','wat','col','river','cloud'])if(E.tex[k]){renderer.initTexture(E.tex[k]);await wait(60)}
+    const em=earthMat();if(!em)return;const prevM=ground.material,pv=ground.visible,ps=sky.visible;
+    ground.material=em;ground.visible=true;sky.visible=true;gmat.uniforms.uA.value=1;
+    const restore=extra?extra(true):null;
+    await renderer.compileAsync(heroScene,heroCam);await renderer.compileAsync(skyScene,heroCam);
+    if(extra)extra(false,restore);ground.material=prevM;ground.visible=pv;sky.visible=ps}catch(e){console.warn('prewarm',e)}}

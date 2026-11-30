@@ -151,6 +151,18 @@ body[data-mode=fly] #zh{display:none}
 #zd{position:absolute;right:6px;top:-40px;width:34px;height:34px;border-radius:50%;pointer-events:auto;padding:0;opacity:0;transform:scale(.4);transition:.3s;font-size:13px}
 #zh.out #zd{opacity:1;transform:none}
 #zt{position:absolute;right:18px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.18),transparent);opacity:0;transition:opacity .3s}#zh.out #zt{opacity:1}
+
+/* ======== нишастан/парвоз: тугмаҳои калон, ҳолати кино, харита, плазма ======== */
+#acts .big2{height:48px;padding:0 20px;font-size:14px;background:linear-gradient(135deg,#ffd45c,#ff8a3d)!important;color:#2a1300;border-color:rgba(255,255,255,.6);box-shadow:0 0 22px rgba(255,160,60,.6);animation:bigp 1.6s ease-in-out infinite}
+@keyframes bigp{50%{transform:scale(1.05)}}
+#heat{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;background:radial-gradient(ellipse at 50% 55%,rgba(255,120,30,0) 30%,rgba(255,110,20,.55) 75%,rgba(255,70,0,.9) 100%);mix-blend-mode:screen}
+#top,#tools,#time,#acts,#thrw,#joy,#spdo,#zh,#hint,#info,#labels,#brk,#fps,#wp{transition:opacity .6s ease}
+body[data-cine="1"] #top,body[data-cine="1"] #tools,body[data-cine="1"] #time,body[data-cine="1"] #acts,body[data-cine="1"] #thrw,body[data-cine="1"] #joy,body[data-cine="1"] #spdo,body[data-cine="1"] #zh,body[data-cine="1"] #hint,body[data-cine="1"] #info,body[data-cine="1"] #labels,body[data-cine="1"] #brk,body[data-cine="1"] #fps,body[data-cine="1"] #wp,body[data-cine="1"] #card{opacity:0!important;pointer-events:none!important}
+#map{position:fixed;inset:0;z-index:20;background:rgba(4,3,14,.92);display:none;flex-direction:column;backdrop-filter:blur(8px)}#map.on{display:flex}
+#map .mh{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + var(--safe)) calc(12px + var(--sr)) 8px calc(14px + var(--sl));font-size:14px}
+#map .mc{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 calc(10px + var(--sr)) 6px calc(10px + var(--sl))}
+#mcv{max-width:100%;max-height:100%;border-radius:12px;border:1px solid var(--glass-bd);box-shadow:0 0 40px rgba(80,120,255,.25);touch-action:none;cursor:crosshair}
+#mi{padding:6px 14px calc(12px + var(--sb));text-align:center;font-size:12.5px;color:#d9ccff;min-height:34px}
 </style></head><body data-mode="look">
 <div id="splash"><canvas id="spc"></canvas><div class="fb"></div><div class="t">ЯК РӮЗ ДАР КОИНОТ<small>KOINOTDA BIR KUN · ОДИН ДЕНЬ ВО ВСЕЛЕННОЙ</small></div></div>
 <script>
@@ -178,9 +190,11 @@ catch(e){cv.style.display='none';sp.querySelector('.fb').style.display='block'}}
 <div id="time"><span id="date"></span><button id="tm" class="tb">⏱</button></div>
 <div id="spdo"><b id="spv">0</b><span id="spu"></span><i id="spc"></i><em id="geo" style="display:none;flex-basis:100%;font:700 11px system-ui;color:#9fe0ff;font-style:normal"></em><em id="near" style="flex-basis:100%;font:600 11px system-ui;color:#d9ccff;font-style:normal"></em></div><div id="brk">⛔</div>
 <div id="thrw"><div id="thr"><div id="thrb"></div></div><b id="thrv">0</b><button id="thrcut" class="tb" style="padding:5px 10px">⏹</button></div>
-<div id="acts"><button id="bJump" class="tb"></button><button id="bAim" class="tb"></button><button id="bWarp" class="tb"></button><button id="bEva" class="tb"></button><button id="wpx" class="tb" style="display:none">✕ ◎</button></div>
+<div id="acts"><button id="bTake" class="tb big2" style="display:none"></button><button id="bLand" class="tb big2" style="display:none"></button><button id="bMap" class="tb" style="display:none" aria-label="map"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg></button><button id="bJump" class="tb"></button><button id="bAim" class="tb"></button><button id="bWarp" class="tb"></button><button id="bEva" class="tb"></button><button id="wpx" class="tb" style="display:none">✕ ◎</button></div>
 <canvas id="streak"></canvas><div id="reticle"><i></i><i></i><i></i><i></i></div>
 <div id="hl"></div>
+<div id="heat"></div>
+<div id="map"><div class="mh"><b id="mt"></b><button id="mx" class="tb" aria-label="close">✕</button></div><div class="mc"><canvas id="mcv"></canvas></div><div id="mi"></div></div>
 <div id="zh"><div id="zt"></div><button id="zd" class="tb" aria-label="zoom"></button><div id="zk"><i></i></div></div>
 <div id="wp"><div class="arr">➤</div><div class="dia"></div><b id="wpn"></b><span id="wpd"></span></div>
 <div id="chg"><i></i><span>⚡</span></div><div id="flash"></div><div id="fade"></div>

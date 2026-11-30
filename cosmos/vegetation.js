@@ -81,3 +81,5 @@ export function updateVeg(o,P,up,sq,camPos,KH,altM,active){
   root.position.copy(A).sub(camPos).multiplyScalar(KH);
   _m.makeBasis(anc.E1,anc.U,anc.E2.clone().negate());_q.setFromRotationMatrix(_m);root.quaternion.copy(sq).multiply(_q);
   root.visible=true}
+
+export const setVegVisible=b=>{if(root)root.visible=b};

@@ -72,6 +72,7 @@ export const initHUD=()=>flight.initHUD();
 export const flightApi=flight;
 export const startWarp=()=>flight.startWarp();
 export const preload=()=>flight.preload();
+export const prewarm=r=>flight.prewarm(r);
 export function update(dt,camera){
   if(S.mode==='look'){const o=B[S.focus];const now=performance.now()/1000;
     if(S.tw&&S.tw.k==='cine'){cineUpdate(dt,camera,now);return}

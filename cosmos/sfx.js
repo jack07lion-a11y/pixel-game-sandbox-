@@ -23,3 +23,13 @@ export function sfxJump(){if(!ok())return;const t=ctx.currentTime;
 export function sfxArrive(){if(!ok())return;const t=ctx.currentTime;
   const n=noise(6),nf=ctx.createBiquadFilter(),ng=ctx.createGain();nf.type='lowpass';nf.frequency.setValueAtTime(6000,t);nf.frequency.exponentialRampToValueAtTime(140,t+5);n.connect(nf);nf.connect(ng);ng.connect(out);ng.gain.setValueAtTime(.0001,t);ng.gain.exponentialRampToValueAtTime(.75,t+.4);ng.gain.exponentialRampToValueAtTime(.0001,t+5.6);n.start(t);n.stop(t+6);
   const o=ctx.createOscillator(),og=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(48,t+4.5);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;o.connect(lp);lp.connect(og);og.connect(out);og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(.3,t+.5);og.gain.exponentialRampToValueAtTime(.0001,t+5);o.start(t);o.stop(t+5.2)}
+
+// мотор: ғуррос бо баландшавии оҳиста; танҳо як овоз дар як вақт
+let eng=null;
+export function sfxEngine(on,sec=3){if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime;
+  if(!on){if(eng){const e=eng;eng=null;e.g.gain.cancelScheduledValues(t);e.g.gain.setValueAtTime(e.g.gain.value,t);e.g.gain.linearRampToValueAtTime(0,t+sec);setTimeout(()=>{try{e.o1.stop();e.o2.stop();e.n.stop()}catch(x){}},sec*1000+120)}return}
+  if(eng)return;const g=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(180,t);lp.frequency.exponentialRampToValueAtTime(1600,t+sec);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55,t+sec*.7);
+  const o1=ctx.createOscillator(),o2=ctx.createOscillator();o1.type='sawtooth';o2.type='square';o1.frequency.setValueAtTime(34,t);o1.frequency.exponentialRampToValueAtTime(92,t+sec);o2.frequency.setValueAtTime(51,t);o2.frequency.exponentialRampToValueAtTime(131,t+sec);
+  const n=noise(4);n.loop=true;const nf=ctx.createBiquadFilter();nf.type='bandpass';nf.Q.value=.7;nf.frequency.setValueAtTime(300,t);nf.frequency.exponentialRampToValueAtTime(1800,t+sec);const ng=ctx.createGain();ng.gain.value=.5;
+  o1.connect(lp);o2.connect(lp);n.connect(nf);nf.connect(ng);ng.connect(lp);lp.connect(g);g.connect(out);o1.start(t);o2.start(t);n.start(t);eng={g,o1,o2,n}}
+export function sfxThud(){if(!ok())return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(28,t+.5);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g);g.connect(out);o.start(t);o.stop(t+.8)}

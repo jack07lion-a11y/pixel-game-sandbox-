@@ -24,17 +24,18 @@ export const traitAt=(lat,lon)=>E.ready?[0,1,2,3].map(c=>bil(E.trait[c],lat,lon,
 export const colAt=(lat,lon)=>{if(!E.ready)return[.3,.4,.5];const W=E.W,H=E.H,u=((lon+180)/360)*W,v=((90-lat)/180)*H,x=Math.min(W-1,Math.max(0,Math.floor(u))),y=Math.min(H-1,Math.max(0,Math.floor(v))),i=(y*W+x)*4;return[E.col[i]/255,E.col[i+1]/255,E.col[i+2]/255]};
 export const heightAt=(lat,lon,x,y,z)=>{const h=demAt(lat,lon);if(isWater(lat,lon)&&h<20)return 0;return h+reliefToAmp(relAt(lat,lon))*(detailJS(x,y,z)-.42)*.9};
 
+const tick=()=>new Promise(r=>setTimeout(r,0));let _t0=0;const slice=async()=>{if(performance.now()-_t0>5){await tick();_t0=performance.now()}};
 let _p=null;
 export function loadEarth(){if(_p)return _p;const u=urls();
   _p=(async()=>{const [ci,wi,di,rj,cli]=await Promise.all([loadImg(u.color),loadImg(u.water),loadImg(u.dem),fetch(u.rivers).then(r=>r.json()),loadImg(u.clouds)]);
     const W=E.W,H=E.H,col=px(ci,W,H),wp=px(wi,W,H),dp=px(di,W,H),N=W*H;
     E.col=col;E.wat=new Float32Array(N);E.dem=new Float32Array(N);E.rel=new Float32Array(N);
-    for(let i=0;i<N;i++){E.wat[i]=wp[i*4]>128?1:0;const v=dp[i*4]/255;E.dem[i]=E.wat[i]&&v<.02?0:v*v*8900}
+    _t0=performance.now();for(let i=0;i<N;i++){if((i&16383)===0)await slice();E.wat[i]=wp[i*4]>128?1:0;const v=dp[i*4]/255;E.dem[i]=E.wat[i]&&v<.02?0:v*v*8900}
     // релеф: max−min дар ҳамсоягӣ 5x5
-    {const R=2;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let mn=1e9,mx=-1e9;for(let dy=-R;dy<=R;dy++){const yy=Math.min(H-1,Math.max(0,y+dy));for(let dx=-R;dx<=R;dx++){const xx=(x+dx+W)%W,v=E.dem[yy*W+xx];if(v<mn)mn=v;if(v>mx)mx=v}}E.rel[y*W+x]=mx-mn}}
+    _t0=performance.now();{const R=2;for(let y=0;y<H;y++){await slice();for(let x=0;x<W;x++){let mn=1e9,mx=-1e9;for(let dy=-R;dy<=R;dy++){const yy=Math.min(H-1,Math.max(0,y+dy));for(let dx=-R;dx<=R;dx++){const xx=(x+dx+W)%W,v=E.dem[yy*W+xx];if(v<mn)mn=v;if(v>mx)mx=v}}E.rel[y*W+x]=mx-mn}}}
     // хусусиятҳо: [растанӣ, регзор/хушк, барф, ботлоқ]
     E.trait=[0,1,2,3].map(()=>new Float32Array(N));
-    for(let y=0;y<H;y++){const lat=90-(y+.5)/H*180,al=Math.abs(lat);for(let x=0;x<W;x++){const i=y*W+x,r=col[i*4]/255,g=col[i*4+1]/255,b=col[i*4+2]/255,l=(r+g+b)/3,mxc=Math.max(r,g,b),mnc=Math.min(r,g,b),sat=mxc>0?(mxc-mnc)/mxc:0,h=E.dem[i];
+    for(let y=0;y<H;y++){await slice();const lat=90-(y+.5)/H*180,al=Math.abs(lat);for(let x=0;x<W;x++){const i=y*W+x,r=col[i*4]/255,g=col[i*4+1]/255,b=col[i*4+2]/255,l=(r+g+b)/3,mxc=Math.max(r,g,b),mnc=Math.min(r,g,b),sat=mxc>0?(mxc-mnc)/mxc:0,h=E.dem[i];
       let veg=0,sand=0,snow=0,wet=0;
       if(E.wat[i]){/* об */}
       else{
@@ -59,7 +60,7 @@ export function loadEarth(){if(_p)return _p;const u=urls();
     const mk=(data,w,h,fmt,type,filt)=>{const t=new THREE.DataTexture(data,w,h,fmt,type);t.minFilter=filt||THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.generateMipmaps=false;t.needsUpdate=true;return t};
     // DEM (нимфлоат, сатри 0 = ҷануб)
     const hf=new Uint16Array(N),tr=new Uint8Array(N*4);
-    for(let y=0;y<H;y++){const ys=H-1-y;for(let x=0;x<W;x++){const i=y*W+x,o=ys*W+x;hf[o]=THREE.DataUtils.toHalfFloat(E.dem[i]);tr[o*4]=Math.round(E.trait[0][i]*255);tr[o*4+1]=Math.round(E.trait[1][i]*255);tr[o*4+2]=Math.round(E.trait[2][i]*255);tr[o*4+3]=Math.round(E.trait[3][i]*255)}}
+    for(let y=0;y<H;y++){await slice();const ys=H-1-y;for(let x=0;x<W;x++){const i=y*W+x,o=ys*W+x;hf[o]=THREE.DataUtils.toHalfFloat(E.dem[i]);tr[o*4]=Math.round(E.trait[0][i]*255);tr[o*4+1]=Math.round(E.trait[1][i]*255);tr[o*4+2]=Math.round(E.trait[2][i]*255);tr[o*4+3]=Math.round(E.trait[3][i]*255)}}
     E.tex.dem=mk(hf,W,H,THREE.RedFormat,THREE.HalfFloatType);
     E.tex.trait=mk(tr,W,H,THREE.RGBAFormat,THREE.UnsignedByteType);
     const rl=new Uint8Array(N);for(let y=0;y<H;y++){const ys=H-1-y;for(let x=0;x<W;x++)rl[ys*W+x]=Math.min(255,E.rel[y*W+x]/12)}

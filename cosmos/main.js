@@ -11,6 +11,7 @@ import {loadEarth,E as E_} from './earthdata.js';
 import {initSky,pickSky,virtualStar,SK} from './skystars.js';
 import {pickRegion} from './pickx.js';
 import {initZoomHandle} from './zoomhandle.js';
+import {initMap} from './mapui.js';
 import {applyEarthGlobe} from './earthglobe.js';
 import {setLang,getLang} from './i18n.js';
 import {armMusic,cycleMusic,musicLevel,musicTick,musicBase} from './audio.js';
@@ -24,13 +25,13 @@ const camera=new THREE.PerspectiveCamera(50,1,1e-9,1e13),farCam=new THREE.Perspe
 // far=1e27: m10 float32 ≡ -1 → ndc z≡1 (кеси нодуруст). Бо m10=-0.9999 «дурӣ» беохир мешавад ва буриш хато намекунад (чуқурӣ аз log-буфер)
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();for(const c of[camera,farCam,cam.heroCam]){c.aspect=w/h;c.updateProjectionMatrix();c.projectionMatrix.elements[10]=-.9999;c.projectionMatrixInverse.copy(c.projectionMatrix).invert()}}
 addEventListener('resize',resize);resize();
-scene.add(camera);initUI(camera);armMusic();cam.initHUD();sfxArm();initZoomHandle();
+scene.add(camera);initUI(camera);armMusic();cam.initHUD();sfxArm();initZoomHandle();initMap();
 // муҳити рӯшноӣ барои фулузи модели киштӣ (бе HDR-и беруна)
 {const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene();es.background=new THREE.Color(0x0b0d22);
  const pl=(c,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
  pl(new THREE.Color(1,.95,.85).multiplyScalar(14),6,8,5,7,7);pl(new THREE.Color(.35,.5,1).multiplyScalar(2.2),-8,2,-4,9,9);pl(new THREE.Color(.8,.5,.4).multiplyScalar(1.2),0,-9,3,12,6);pl(new THREE.Color(.5,.6,.9).multiplyScalar(1),0,9,-7,12,6);
  cam.heroScene.environment=pm.fromScene(es,.03).texture;cam.heroScene.environmentIntensity=.55;pm.dispose()}
-setTimeout(()=>cam.preload(),1500);setTimeout(()=>loadEarth().then(()=>applyEarthGlobe(B.earth)),900);
+setTimeout(()=>cam.preload(),1500);setTimeout(()=>loadEarth().then(()=>{applyEarthGlobe(B.earth);cam.prewarm(renderer)}),900);
 const snd=$('#snd'),icon=()=>{snd.innerHTML=ICON.snd[musicLevel()]};icon();snd.onclick=()=>{cycleMusic();icon()};
 cam.initInput(cv,(x,y,dbl)=>{const o=pick(x,y);
   if(o){if(dbl&&S.focus===o.id)cam.zoom(.4);else cam.focus(o.id)}
