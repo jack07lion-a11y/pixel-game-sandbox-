@@ -45,8 +45,28 @@ button.tb.on{background:var(--ac);color:#2a1a00}
 #joy{position:fixed;left:26px;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);display:none;touch-action:none;z-index:3}
 #joyk{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,207,74,.75)}
 #fh{position:fixed;left:50%;top:calc(14px + var(--safe));transform:translateX(-50%);display:none;padding:7px 14px;font-size:12px;text-align:center;gap:10px;align-items:center}
-#sp{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;gap:6px;align-items:center}
-body[data-mode=fly] #joy{display:block}body[data-mode=fly] #fh{display:flex}body[data-mode=fly] #sp{display:flex}
+body[data-mode=fly] #joy{display:block}body[data-mode=fly] #fh{display:none}body[data-mode=fly] #spdo,body[data-mode=fly] #thrw,body[data-mode=fly] #acts{display:flex}
+#spdo{position:fixed;left:12px;top:calc(74px + var(--safe));display:none;flex-wrap:wrap;max-width:210px;align-items:baseline;gap:2px 6px;padding:6px 16px;background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(10px)}
+#spv{font:900 26px/1 ui-rounded,system-ui,sans-serif;color:var(--ac);font-variant-numeric:tabular-nums}#spu{font-size:12px;color:var(--mu)}#spc{font-size:11px;color:#9fe0ff;font-style:normal;margin-left:4px}
+#thrw{position:fixed;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;align-items:center;gap:6px}
+#thr{position:relative;width:46px;height:clamp(120px,44vh,250px);border-radius:23px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);overflow:hidden;touch-action:none}
+#thrb{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,#ff7a2a,#ffcf4a 60%,#fff6c0);box-shadow:0 0 14px rgba(255,170,60,.8)}
+#thrv{font-size:10px;color:var(--mu);min-width:50px;text-align:center}
+#brk{position:fixed;left:50%;top:calc(100px + var(--safe));transform:translateX(-50%);display:none;font:800 11px system-ui;letter-spacing:.08em;color:#ffcf4a;background:rgba(40,20,0,.55);padding:4px 12px;border-radius:99px}
+#acts{position:fixed;right:76px;bottom:calc(66px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;gap:8px;align-items:flex-end}
+#acts button{white-space:nowrap}#bWarp{background:linear-gradient(135deg,#6a5cff,#b24dff)!important;border-color:#fff4!important}#bEva{background:rgba(255,255,255,.14)}
+body[data-form=eva] #thrw{display:none!important}
+#wp{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:4;will-change:transform}
+#wp .dia{position:absolute;left:-11px;top:-11px;width:22px;height:22px;background:#ff3a64;transform:rotate(45deg);border:2px solid #fff;box-shadow:0 0 16px #ff3a64;animation:wpb 1s ease-in-out infinite}
+#wp .dia:after{content:'';position:absolute;inset:-8px;border:2px solid #ff3a64;border-radius:4px;animation:wpp 1s ease-out infinite}
+#wp b{position:absolute;left:0;top:-44px;transform:translateX(-50%);font:800 13px system-ui;color:#fff;text-shadow:0 1px 6px #000,0 0 4px #000;white-space:nowrap;animation:wpb 1s ease-in-out infinite}
+#wp span{position:absolute;left:0;top:18px;transform:translateX(-50%);font:700 11px system-ui;color:#ffd0da;text-shadow:0 1px 5px #000;white-space:nowrap}
+#wp .arr{position:absolute;left:-10px;top:-10px;width:20px;height:20px;display:none;color:#ff3a64;font-size:20px;line-height:20px;text-align:center;filter:drop-shadow(0 0 6px #ff3a64)}
+#wp.edge .arr{display:block}#wp.edge .dia{transform:rotate(45deg) scale(.7)}
+@keyframes wpb{0%,100%{opacity:1}50%{opacity:.3}}@keyframes wpp{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+#fade,#flash{position:fixed;inset:0;pointer-events:none;opacity:0}#fade{background:#000;z-index:8}#flash{background:radial-gradient(circle,#fff,#bfe4ff 60%,#6a8cff);z-index:7}
+#chg{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(260px,60vw);height:14px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid #fff5;overflow:hidden;display:none;z-index:6}
+#chg i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6a5cff,#d86bff,#fff)}#chg span{position:absolute;inset:0;text-align:center;font:800 9px/14px system-ui;letter-spacing:.2em;color:#fff}
 @media(max-width:640px){#t2{display:none}#hint{display:none}#card{max-height:44vh}}
 @media(max-height:450px){#card{max-height:50vh;width:min(300px,50vw)}#card h2{font-size:20px}#card p{font-size:12px}}
 </style></head><body data-mode="look">
@@ -57,8 +77,11 @@ body[data-mode=fly] #joy{display:block}body[data-mode=fly] #fh{display:flex}body
 <div id="card"></div><button id="info" class="tb">ⓘ</button><div id="ann"></div>
 <div id="hint"></div>
 <div id="time"><span id="date"></span><button id="tm" class="tb">⏱</button></div>
-<div id="fh" class="glass"><span id="near"></span></div>
-<div id="sp"><button id="up" class="tb">▲</button><b id="spd" style="font-size:13px">×3</b><button id="dn" class="tb">▼</button></div>
+<div id="spdo"><b id="spv">0</b><span id="spu"></span><i id="spc"></i><em id="near" style="flex-basis:100%;font:600 11px system-ui;color:#d9ccff;font-style:normal"></em></div><div id="brk">⛔</div>
+<div id="thrw"><div id="thr"><div id="thrb"></div></div><b id="thrv">0</b><button id="thrcut" class="tb" style="padding:5px 10px">⏹</button></div>
+<div id="acts"><button id="bJump" class="tb"></button><button id="bAim" class="tb"></button><button id="bWarp" class="tb"></button><button id="bEva" class="tb"></button><button id="wpx" class="tb" style="display:none">✕ ◎</button></div>
+<div id="wp"><div class="arr">➤</div><div class="dia"></div><b id="wpn"></b><span id="wpd"></span></div>
+<div id="chg"><i></i><span>⚡</span></div><div id="flash"></div><div id="fade"></div>
 <div id="joy"><div id="joyk"></div></div>
 <div id="drawer"><button id="closeD" class="tb">✕</button><div id="list"></div></div>
 <script type="module" src="./cosmos/main.js"></script>

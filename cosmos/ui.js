@@ -15,11 +15,10 @@ export function initUI(c){camera=c;
   $('#menuBtn').onclick=()=>$('#drawer').classList.toggle('open');$('#closeD').onclick=()=>$('#drawer').classList.remove('open');
   $('#ov').onclick=cam.overview;$('#fly').onclick=()=>cam.setMode(S.mode==='fly'?'look':'fly');
   $('#tm').onclick=()=>{let i=S.paused?TIMES.length:TIMES.findIndex(t=>t[0]===S.mul);i=(i+1)%(TIMES.length+1);if(i===TIMES.length){S.paused=true}else{S.paused=false;S.mul=TIMES[i][0]}syncUI()};
-  $('#up').onclick=()=>H.lvl=Math.min(cam.LV.length-1,H.lvl+1);$('#dn').onclick=()=>H.lvl=Math.max(0,H.lvl-1);
   $('#info').onclick=()=>{S.cardOpen=!S.cardOpen;showCard()};
   cam.hooks.changed=o=>{refreshCard();buildMenu();markLabels();S.cardOpen=true;showCard()};
   cam.hooks.arrive=o=>announce(o);
-  cam.hooks.mode=m=>{$('#hint').textContent=L(m==='fly'?UI.hintFly:UI.hint);syncUI();showCard()};
+  cam.hooks.mode=m=>{$('#hint').textContent=L(m==='fly'?UI.hintFly:UI.hint);syncUI();refreshCard();showCard()};
   cam.hooks.near=(o,d)=>{if(d<o.R*2.5&&annLast!==o.id)announce(o);else if(d>o.R*14&&annLast===o.id)annLast=''};
   applyLang()}
 // ---- тамғаҳо ----
@@ -33,7 +32,7 @@ function labelMax(o){const d=o.d,t=d.type;if(INF.has(o.id)||d.lmInf)return Infin
 function isVisLabel(o,dist){const f=B[S.focus],t=o.d.type;if(o===f)return true;
   if(t==='moon'||t==='exo'||(t==='probe'&&o.parent))return S.mode==='fly'?dist<o.parent.R*60:(o.parent===f||(f.parent&&o.parent===f.parent));
   if(dist>o.labelMax)return false;
-  if(S.mode==='fly'){const n=H.nearest;return t==='planet'||t==='star'||dist<o.labelMax*.25||(n&&(o===n||o.parent===n))}
+  if(S.mode==='fly'){const n=H.nearest,fw=cam.flightApi.F.wp;return o.id===fw||o.id==='sun'&&dist<5e6||(n&&(o===n||o.parent===n||(n.parent===o&&dist<n.R*80)))||(t==='planet'&&dist<3e5)}
   return true}
 function markLabels(){for(const o of list)labels[o.id].classList.toggle('on',o.id===S.focus);updateLineVis()}
 function updateLineVis(){const f=B[S.focus];for(const o of list){const l=o.orbitLine;if(!l)continue;const t=o.d.type;
@@ -46,7 +45,7 @@ export function updateLabels(){if((frameN++&1)&&!S.tw&&S.mode==='look')return;co
     if(vis){const px=(tmpV.x*.5+.5)*w,py=(-tmpV.y*.5+.5)*h,lw=o.lbW+4,lh=22;for(const r of placed)if(Math.abs(r[0]-px)<(r[2]+lw)/2&&Math.abs(r[1]-py)<(r[3]+lh)/2){vis=o.id===S.focus;break}
       if(vis){placed.push([px,py,lw,lh]);el.style.transform=`translate(${px|0}px,${py|0}px) translate(-50%,-100%)`}}
     if(o._v!==vis){o._v=vis;el.style.display=vis?'':'none'}}
-  updateAnn();if(S.mode==='fly'){$('#near').textContent=(H.nearest?L(H.nearest.d.n):'')+' · '+fmtDist((H.dN||0)*1000);$('#spd').textContent='×'+cam.LV[H.lvl]+' · '+fmtSpeed(H.speedKms||0)}}
+  updateAnn()}
 function fmtDist(km){return km>=1e6?fmt(km/1e6,1)+' '+U('uMkm'):fmt(km,km<10?2:0)+' '+U('uKm')}
 function fmtSpeed(kms){return kms>=299792?fmt(kms/299792,1)+' c':fmt(kms,kms<10?1:0)+' '+U('uKm')+'/s'}
 // ---- номи пайдошаванда ----
@@ -87,8 +86,8 @@ export function refreshCard(){const o=B[S.focus],d=o.d,f=d.f||{},isMoon=d.type==
   if(f.tilt!=null&&!isMoon)rows+=fv('fTilt',fmt(f.tilt,1)+'°');
   if(d.type!=='moon'&&o.children.length&&f.moons==null)rows+=fv('fMoons',fmt(o.children.length));
   const txt=L(d.d||UI.unk).split('{n}').join(L(d.n)).split('{p}').join(o.parent?L(o.parent.d.n):'');
-  $('#card').innerHTML=`<button class="x" id="cardX" aria-label="close">✕</button><div class="grab"></div><div class="chip">${L(UI[T]||UI.tPlanet)}</div><h2>${L(d.n)}</h2><p>${txt}</p><div class="rows">${rows}</div><button id="goBtn" class="big">🦸 ${U('go')}</button><small>${L(UI.scaleNote)}</small>`;
-  $('#goBtn').onclick=()=>{cam.setMode('fly')};$('.grab').onclick=()=>{S.cardOpen=false;showCard()};$('#cardX').onclick=()=>{S.cardOpen=false;showCard()}}
+  $('#card').innerHTML=`<button class="x" id="cardX" aria-label="close">✕</button><div class="grab"></div><div class="chip">${L(UI[T]||UI.tPlanet)}</div><h2>${L(d.n)}</h2><p>${txt}</p><div class="rows">${rows}</div><button id="goBtn" class="big">${S.mode==='fly'?'⚡ '+U('bWarp'):'🚀 '+U('go')}</button><small>${L(UI.scaleNote)}</small>`;
+  $('#goBtn').onclick=()=>{if(S.mode==='fly')cam.startWarp();else cam.setMode('fly')};$('.grab').onclick=()=>{S.cardOpen=false;showCard()};$('#cardX').onclick=()=>{S.cardOpen=false;showCard()}}
 function showCard(){const c=$('#card');c.classList.toggle('open',S.cardOpen&&S.mode!=='fly');$('#info').style.display=(S.cardOpen||S.mode==='fly')?'none':''}
 export function buildMenu(){const dr=$('#list');let h='';
   const btn=(o,ind)=>`<button class="it ${o.id===S.focus?'on':''}" data-id="${o.id}" style="padding-left:${14+ind*16}px">${L(o.d.n)}</button>`;
@@ -99,7 +98,7 @@ export function buildMenu(){const dr=$('#list');let h='';
   grp('grpStars',o=>o.d.far&&o.d.type==='star');grp('grpNeb',o=>o.d.type==='nebula');grp('grpCl',o=>o.d.type==='cluster');grp('grpBH',o=>['bh','pulsar','quasar'].includes(o.d.type));grp('grpGal',o=>o.d.type==='galaxy');grp('grpMW',o=>o.d.type==='region'&&o.d.cosmic&&/^(arm|orionspur|mw|fermi|darkhalo)/.test(o.id));grp('grpStruct',o=>o.d.type==='region'&&o.d.cosmic&&!/^(arm|orionspur|mw|fermi|darkhalo)/.test(o.id));
   dr.innerHTML=h;dr.querySelectorAll('.it').forEach(b=>b.onclick=()=>{cam.focus(b.dataset.id);$('#drawer').classList.remove('open')})}
 const TIMES=[[1,'tm0'],[60,'tm1'],[3600,'tm2'],[86400,'tm3'],[604800,'tm4'],[2629800,'tm5'],[31557600,'tm6']];
-export function syncUI(){$('#fly').classList.toggle('on',S.mode==='fly');$('#fly').textContent='🦸 '+(S.mode==='fly'?L(UI.look):L(UI.fly));
+export function syncUI(){$('#fly').classList.toggle('on',S.mode==='fly');$('#fly').textContent='🚀 '+(S.mode==='fly'?L(UI.look):L(UI.fly));
   {const T=TIMES.find(t=>t[0]===S.mul);$('#tm').textContent='⏱ '+(S.paused||!T?L(UI.tmP):L(UI[T[1]]))}document.querySelectorAll('.lg').forEach(b=>b.classList.toggle('on',b.dataset.l===getLang()))}
 export function applyLang(){$('#t1').textContent=L(UI.title);$('#t2').textContent=L(UI.sub);$('#menuBtn').textContent='☰ '+L(UI.menu);$('#ov').textContent='🌌 '+L(UI.system);
   $('#hint').textContent=L(S.mode==='fly'?UI.hintFly:UI.hint);refreshCard();buildMenu();syncUI();markLabels();showCard();

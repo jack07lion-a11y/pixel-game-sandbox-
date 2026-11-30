@@ -1,0 +1,21 @@
+module.exports=async(pg,shot,ev,scen)=>{
+  const W=ms=>pg.waitForTimeout(ms),F=()=>ev(()=>{const F=COSMOS.flight.F;return JSON.stringify({form:F.form,thr:+F.thr.toFixed(2),altKm:+(F.alt*1000).toFixed(3),near:F.nearest&&F.nearest.id,landed:F.landed&&F.landed.id,gnd:F.eva.gnd&&F.eva.gnd.id,kms:+F.speedKms.toFixed(3),warp:F.warp&&F.warp.ph,wp:F.wp})});
+  await ev(()=>{COSMOS.focus('earth',true)});await W(600);
+  await ev(()=>COSMOS.setMode('fly'));await pg.waitForFunction(()=>document.querySelector('#spv'));await W(5000);
+  await shot('s0');
+  if(scen==='land'){ // ба Моҳ нишастан
+    await ev(()=>{const B=COSMOS.B,H=COSMOS.H;COSMOS.flight.setWaypoint('moon')});
+    await ev(()=>{const B=COSMOS.B,H=COSMOS.H,m=B.moon;const sd=COSMOS.B.sun.pos.clone().sub(m.pos).normalize();H.pos.copy(m.pos).addScaledVector(sd,m.R*1.6);{const to=m.pos.clone().sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(to.y)}COSMOS.flight.F.thr=.62;COSMOS.flight.F.vel.set(0,0,0)});
+    for(let i=0;i<16;i++){await W(1500);const f=await F();console.log(f,await ev(()=>{const m=COSMOS.B.moon,H=COSMOS.H,F=COSMOS.flight.F;return 'altM='+((H.pos.distanceTo(m.pos)-m.R)*1e6).toFixed(2)+' R='+m.R+' velM/s='+(F.vel.length()*1e6).toFixed(2)}));if(f.includes('"landed":"moon"'))break}
+    await W(1500);await shot('landed');
+    console.log('pre-eva',await F());await ev(()=>COSMOS.flight.toggleEva());for(let i=0;i<4;i++){await W(700);console.log('eva',await F(),await ev(()=>{const F=COSMOS.flight.F,m=COSMOS.B.moon;return 'dEva(km)='+(F.eva.p.distanceTo(m.pos)-m.R).toFixed(4)+' dShip='+(COSMOS.H.pos.distanceTo(m.pos)-m.R).toFixed(4)+' vu='+F.eva.vu+' grounded='+F.eva.grounded}))}await shot('eva0');
+    await ev(()=>{COSMOS.keys.w=1});await W(3000);await shot('eva1');await ev(()=>{COSMOS.keys.w=0;COSMOS.keys[' ']=1});await W(500);await shot('eva2');await ev(()=>{COSMOS.keys[' ']=0});
+    console.log(await F());
+  }
+  if(scen==='warp'){
+    await ev(()=>COSMOS.flight.setWaypoint('mars'));await W(500);await shot('wp');
+    await ev(()=>COSMOS.flight.startWarp());
+    for(let i=0;i<14;i++){await W(1000);console.log(await F());if(i===2)await shot('charge');if(i===4)await shot('jump');if(i===8)await shot('arrive1');}
+    await W(3000);await shot('arrive2');console.log(await F());
+  }
+};

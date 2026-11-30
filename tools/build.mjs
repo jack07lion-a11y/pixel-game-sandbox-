@@ -10,4 +10,5 @@ const ver=crypto.createHash('sha1').update(html).digest('hex').slice(0,10);
 const out=path.join(root,'dist');fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(path.join(out,'index.html'),html);fs.writeFileSync(path.join(out,'cosmos.html'),html);
 for(const f of fs.readdirSync(path.join(root,'tools/pwa'))){let b=fs.readFileSync(path.join(root,'tools/pwa',f));if(f==='sw.js')b=b.toString().replace('__VERSION__',ver);fs.writeFileSync(path.join(out,f),b)}
+fs.mkdirSync(path.join(out,'models'),{recursive:true});for(const f of fs.readdirSync(path.join(root,'cosmos/models')))fs.copyFileSync(path.join(root,'cosmos/models',f),path.join(out,'models',f));
 console.log('dist/index.html',(html.length/1024).toFixed(0)+' KB, version',ver);

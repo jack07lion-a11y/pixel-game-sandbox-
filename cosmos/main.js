@@ -17,7 +17,13 @@ const camera=new THREE.PerspectiveCamera(50,1,1e-9,1e13),farCam=new THREE.Perspe
 // far=1e27: m10 float32 ≡ -1 → ndc z≡1 (кеси нодуруст). Бо m10=-0.9999 «дурӣ» беохир мешавад ва буриш хато намекунад (чуқурӣ аз log-буфер)
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();for(const c of[camera,farCam,cam.heroCam]){c.aspect=w/h;c.updateProjectionMatrix();c.projectionMatrix.elements[10]=-.9999;c.projectionMatrixInverse.copy(c.projectionMatrix).invert()}}
 addEventListener('resize',resize);resize();
-scene.add(camera);initUI(camera);armMusic();
+scene.add(camera);initUI(camera);armMusic();cam.initHUD();
+// муҳити рӯшноӣ барои фулузи модели киштӣ (бе HDR-и беруна)
+{const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene();es.background=new THREE.Color(0x0b0d22);
+ const pl=(c,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
+ pl(new THREE.Color(1,.95,.85).multiplyScalar(14),6,8,5,7,7);pl(new THREE.Color(.35,.5,1).multiplyScalar(2.2),-8,2,-4,9,9);pl(new THREE.Color(.8,.5,.4).multiplyScalar(1.2),0,-9,3,12,6);pl(new THREE.Color(.5,.6,.9).multiplyScalar(1),0,9,-7,12,6);
+ cam.heroScene.environment=pm.fromScene(es,.03).texture;cam.heroScene.environmentIntensity=.55;pm.dispose()}
+setTimeout(()=>cam.preload(),1500);
 const snd=$('#snd'),icon=()=>{snd.textContent=['🔇','🔈','🔉','🔊'][musicLevel()]};icon();snd.onclick=()=>{cycleMusic();icon()};
 cam.initInput(cv,(x,y,dbl)=>{const o=pick(x,y);
   if(o){if(dbl&&S.focus===o.id)cam.zoom(.4);else cam.focus(o.id)}
@@ -35,12 +41,12 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=per
   {let dmin=1e300;for(const o of farList){const d=camera.position.distanceTo(o.pos)-o.R;if(d<dmin)dmin=d}
    if(farDirty||dmin<2e10||camera.position.distanceTo(lastFarCam)>Math.max(dmin,1)*2e-4){lastFarCam.copy(camera.position);farDirty=false;cosmicRoot.position.copy(camera.position).multiplyScalar(-1/KFAR);cosmicRoot.scale.setScalar(1/KFAR);cosmicRoot.updateMatrix();farScene.updateMatrixWorld(true)}}
   orbitLines.visible=true;
-  updateLabels();const c1=performance.now();if(showPerf){const T=PERF.t||(PERF.t={w:0,c:0,l:0});T.w=T.w*.9+(q1-q0)*.1;T.c=T.c*.9+(q2-q1)*.1;T.l=T.l*.9+(c1-q2)*.1}renderer.info.reset();renderer.clear();renderer.render(farScene,farCam);renderer.clearDepth();renderer.render(scene,camera);if(S.mode==='fly'){cam.updateHeroPass(camera);renderer.clearDepth();renderer.render(cam.heroScene,cam.heroCam)}PERF.js=(PERF.js||0)*.9+(c1-c0)*.1;PERF.cpu=PERF.cpu*.9+(performance.now()-c0)*.1;PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles;
+  updateLabels();cam.updateHUD(camera);const c1=performance.now();if(showPerf){const T=PERF.t||(PERF.t={w:0,c:0,l:0});T.w=T.w*.9+(q1-q0)*.1;T.c=T.c*.9+(q2-q1)*.1;T.l=T.l*.9+(c1-q2)*.1}renderer.info.reset();renderer.clear();renderer.render(farScene,farCam);renderer.clearDepth();renderer.render(scene,camera);if(S.mode==='fly'){cam.updateHeroPass(camera);renderer.clearDepth();renderer.render(cam.heroScene,cam.heroCam)}PERF.js=(PERF.js||0)*.9+(c1-c0)*.1;PERF.cpu=PERF.cpu*.9+(performance.now()-c0)*.1;PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles;
   perfTick(now,renderer,resize);
   fpsA+=dt;fpsN++;if(fpsA>1){try{const lg={tg:'tg-TJ',uz:'uz-UZ',ru:'ru-RU'}[getLang()]||'ru-RU';$('#date').textContent=new Date(EPOCH_MS+S.t*1000).toLocaleString(lg,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){}fps=fpsN/fpsA;fpsA=0;fpsN=0;$('#fps').textContent=Math.round(fps)+' fps'+(showPerf?` · js ${PERF.js.toFixed(1)}ms · cpu ${PERF.cpu.toFixed(1)}ms · ${PERF.calls} calls · ${(PERF.tris/1000)|0}k tri · ×${PERF.pr.toFixed(2)}`:'')}
   requestAnimationFrame(frame)}
 function peri(id){const d=B[id].d;S.t=d.hyp?(.5-d.ph/6.2832)*d.vp:-d.ph*d.vp/6.2832;updateWorld();updateWorld();cam.focus(id,true)}
-window.COSMOS={peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
+window.COSMOS={keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
 requestAnimationFrame(frame);
 
 // офлайн: як бор фуроварда мешавад (танҳо нусхаи ҷамъшуда дар http/https)

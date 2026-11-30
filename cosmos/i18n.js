@@ -16,7 +16,7 @@ export const UI={
   sub:'Сайри бузург|Buyuk sayohat|Большое путешествие',
   menu:'Рӯйхат|Ro\'yxat|Список',
   all:'Ҳама|Hammasi|Всё',
-  fly:'Парвоз|Parvoz|Полёт',
+  fly:'Киштӣ|Kema|Корабль',
   look:'Мушоҳида|Kuzatuv|Обзор',
   go:'Парвоз ба ин ҷо|Shu yerga uchish|Лететь сюда',
   close:'Пӯшидан|Yopish|Закрыть',
@@ -24,7 +24,7 @@ export const UI={
   pause:'Таваққуф|To\'xtatish|Пауза',
   speed:'Суръат|Tezlik|Скорость',
   hint:'Кашед — давр занед · чархак — наздик/дур · ба ном зер кунед|Suring — aylantiring · g\'ildirak — yaqin/uzoq · nomga bosing|Тяните — вращать · колесо — приблизить · нажмите на название',
-  hintFly:'WASD — ҳаракат · Shift — тез · Кашед — нигоҳ · Q/E — боло/поён|WASD — harakat · Shift — tez · Suring — qarash · Q/E — tepa/past|WASD — движение · Shift — ускорение · тяните — обзор · Q/E — вверх/вниз',
+  hintFly:'W/S — газ · A/D — гардиш · Кашед — самт · G — баромадан · V — телепорт|W/S — gaz · A/D — burilish · Suring — yo\'nalish · G — chiqish · V — teleport|W/S — тяга · A/D — поворот · Тяните — курс · G — выйти · V — телепорт',
   scaleNote:'Андоза ва масофаҳо барои намоиш фишурда шудаанд.|O\'lcham va masofalar ko\'rsatish uchun siqilgan.|Размеры и расстояния сжаты для наглядности.',
   hero:'Ҷасурбек|Jasurbek|Жасурбек',
   system:'Системаи офтобӣ|Quyosh tizimi|Солнечная система',
@@ -50,6 +50,7 @@ export const UI={
   exoW:'Экзосайёраҳо|Ekzosayyoralar|Экзопланеты',fDistLy:'Масофа аз Офтоб|Quyoshdan masofa|Расстояние от Солнца',fSpec:'Спектр|Spektr|Спектр',fLum:'Равшанӣ|Yorqinlik|Светимость',fRs:'Радиус|Radius|Радиус',fMs:'Масса|Massa|Масса',fSizeLy:'Андоза|O\'lcham|Размер',fRe:'Радиус (Замин=1)|Radius (Yer=1)|Радиус (Земля=1)',fOrbAu:'Масофа аз ситора|Yulduzdan masofa|Расстояние от звезды',
   uLy:'сол-рӯшноӣ|yorug\'lik yili|св. лет',uMLy:'млн сол-рӯшноӣ|mln yorug\'lik yili|млн св. лет',uBLy:'млрд сол-рӯшноӣ|mlrd yorug\'lik yili|млрд св. лет',uAu:'а.в.|AU|а.е.',uLs:'L☉|L☉|L☉',uRs:'R☉|R☉|R☉',uMs:'M☉|M☉|M☉',
   tm0:'воқеӣ|real vaqt|реальное',tm1:'1 дақ/с|1 daq/s|1 мин/с',tm2:'1 соат/с|1 soat/s|1 ч/с',tm3:'1 рӯз/с|1 kun/s|1 сут/с',tm4:'1 ҳафта/с|1 hafta/s|1 нед/с',tm5:'1 моҳ/с|1 oy/s|1 мес/с',tm6:'1 сол/с|1 yil/s|1 год/с',tmP:'таваққуф|to\'xtatilgan|пауза',
+  bWarp:'Телепорт|Teleport|Телепорт',
   unk:'—|—|—'
 };
 export const U=k=>L(UI[k]);
