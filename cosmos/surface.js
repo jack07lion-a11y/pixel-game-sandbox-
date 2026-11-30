@@ -20,7 +20,7 @@ void main(){vec3 p=position;vP=uRot*vec3(p.x,0.,p.z)+uCenter;vN=normalize(vec3(p
 }`;
 const frag=`#include <common>
 #include <logdepthbuf_pars_fragment>
-uniform vec3 uE1,uE2,uSun,uC1,uC2,uC3,uHaze;uniform float uA;uniform mat3 uNrm;uniform float uDay;
+uniform vec3 uE1,uE2,uSun,uC1,uC2,uC3,uHaze;uniform float uA;uniform mat3 uNrm;uniform float uDay,uWater,uT;
 varying vec3 vP;varying vec3 vN;varying float vD;
 float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
@@ -33,6 +33,7 @@ void main(){
  col=mix(col,uC3,smoothstep(.62,.9,mid)*.55*smoothstep(.2,.6,big));
  col*=.86+.22*fine+.1*(grit-.5);
  float pb=smoothstep(.78,.9,vn(c*.45));col*=1.-pb*.35;     // «санг»
+ if(uWater>.5){float r1=vn(c*.9+vec2(uT*.5,uT*.3)),r2=vn(c*2.3-vec2(uT*.7,uT*.4));float rp=r1*.6+r2*.4;col=mix(vec3(.04,.2,.45),vec3(.16,.5,.78),rp);col+=vec3(.6,.7,.8)*pow(smoothstep(.72,.95,r2),3.)*.5;}
  vec3 n=normalize(uNrm*vN);float l=max(dot(n,uSun),0.);
  float lit=.05+.95*smoothstep(0.,.25,l)*uDay;
  vec3 o=col*(lit*(.55+.6*l)+.075);
@@ -54,7 +55,7 @@ export function initSurface(scene,skyScene){
   sky=new THREE.Mesh(new THREE.SphereGeometry(1e5,24,16),smat);sky.renderOrder=-20;sky.frustumCulled=false;sky.visible=false;skyScene.add(sky);
   gmat=new THREE.ShaderMaterial({vertexShader:vert,fragmentShader:frag,transparent:true,depthWrite:true,
     uniforms:{uCenter:{value:new THREE.Vector3()},uRot:{value:new THREE.Matrix3()},uNrm:{value:new THREE.Matrix3()},uInvR:{value:0},uE1:{value:new THREE.Vector3(1,0,0)},uE2:{value:new THREE.Vector3(0,0,1)},uSun:{value:new THREE.Vector3(1,0,0)},
-      uC1:{value:new THREE.Color()},uC2:{value:new THREE.Color()},uC3:{value:new THREE.Color()},uHaze:{value:new THREE.Color(0,0,0)},uA:{value:0},uDay:{value:1}}});
+      uC1:{value:new THREE.Color()},uC2:{value:new THREE.Color()},uC3:{value:new THREE.Color()},uHaze:{value:new THREE.Color(0,0,0)},uA:{value:0},uDay:{value:1},uWater:{value:0},uT:{value:0}}});
   ground=new THREE.Mesh(new THREE.BufferGeometry(),gmat);ground.renderOrder=-10;ground.frustumCulled=false;ground.visible=false;scene.add(ground)}
 // геометрияи кулоҳак: ҳалқаҳои геометрӣ аз RMIN то RMAX. Хамшавии сайёра: y=−r²/(R+√(R²−r²))
 function buildGround(Rm){const pos=[],idx=[];const k=Math.pow(RMAX/RMIN,1/(RINGS-1));
@@ -66,7 +67,7 @@ const _c=new THREE.Color(),_m=new THREE.Matrix4(),_m3=new THREE.Matrix3(),_q=new
 export const S0={o:null,L0:null,E1:new THREE.Vector3(),E2:new THREE.Vector3()};
 // body: ҷисм; up — самти боло дар ҷаҳон; capPos — нуқтаи замин зери бозингар (дар ҷаҳон, воҳиди 1000 км); camPos — камера (ҷаҳон)
 // spinQ — гардиши ҷорӣ-и сайёра (ҷаҳон); alt — баландӣ (метр)
-export function updateSurface(o,up,fwd,groundPos,camPos,spinQ,sunDir,altM,KH,heroSunCol){
+export function updateSurface(o,up,fwd,groundPos,camPos,spinQ,sunDir,altM,KH,water){
   if(!o){ground.visible=false;sky.visible=false;return}
   const Rm=o.R*1e6;
   if(gId!==o.id){gId=o.id;gRm=Rm;ground.geometry.dispose();ground.geometry=buildGround(Rm);const pal=GROUND[o.id]||GROUND.default;gmat.uniforms.uC1.value.setHex(pal[0]);gmat.uniforms.uC2.value.setHex(pal[1]);gmat.uniforms.uC3.value.setHex(pal[2]);gmat.uniforms.uInvR.value=1/Rm;
@@ -81,7 +82,7 @@ export function updateSurface(o,up,fwd,groundPos,camPos,spinQ,sunDir,altM,KH,her
   const inv=spinQ.clone().invert(),R3=new THREE.Matrix4().makeRotationFromQuaternion(inv.clone().multiply(ground.quaternion));gmat.uniforms.uRot.value.setFromMatrix4(R3);
   gmat.uniforms.uCenter.value.copy(_v.copy(groundPos).sub(o.pos).applyQuaternion(inv).multiplyScalar(1e6).sub(S0.L0));
   _m3.setFromMatrix4(_m.makeRotationFromQuaternion(ground.quaternion));gmat.uniforms.uNrm.value.copy(_m3);
-  const sd=sunDir,sh=up.dot(sd);gmat.uniforms.uSun.value.copy(sd);gmat.uniforms.uDay.value=1;
+  gmat.uniforms.uWater.value=water?1:0;gmat.uniforms.uT.value=performance.now()/1000%1000;const sd=sunDir,sh=up.dot(sd);gmat.uniforms.uSun.value.copy(sd);gmat.uniforms.uDay.value=1;
   const A=atmOf(o.id),ab=altM;let fade=THREE.MathUtils.clamp((140000-ab)/80000,0,1);gmat.uniforms.uA.value=fade;ground.visible=fade>0.01;
   if(A){const f=THREE.MathUtils.clamp(1-ab/A.h,0,1),day=THREE.MathUtils.smoothstep(sh,-.15,.2);smat.uniforms.uZen.value.setRGB(A.c[0],A.c[1],A.c[2]);smat.uniforms.uHor.value.setRGB(A.hz[0],A.hz[1],A.hz[2]);smat.uniforms.uUp.value.copy(up);smat.uniforms.uSun.value.copy(sd);smat.uniforms.uA.value=Math.pow(f,.7)*(.15+.85*Math.max(day,.15))>.001?Math.pow(f,.6):0;sky.visible=f>.005;
     gmat.uniforms.uHaze.value.setRGB(A.hz[0]*.5*(.1+day),A.hz[1]*.5*(.1+day),A.hz[2]*.5*(.1+day));sky.position.set(0,0,0)}

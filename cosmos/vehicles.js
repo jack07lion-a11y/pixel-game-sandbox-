@@ -141,29 +141,39 @@ function buildAstro(gltf){const root=new THREE.Group(),sc=gltf.scene;sc.updateMa
   const out=new THREE.Group();out.add(wrap);wrap.rotation.y=Math.PI;
   V.rig={bones,skel,h,k};out.userData.rig=V.rig;return out}
 
-// ---------- ҳаракати кайҳоннавард (бе анимацияи нусхашуда — ҳама аз формула) ----------
+// ---------- ҳаракати кайҳоннавард (формулавӣ): истодан, қадам, давидан, ҷаҳиш, шино, бе вазнӣ ----------
 const R=(b,x,y=0,z=0)=>{b.rotation.set(x,y,z)};
-export function poseAstro(t,p){const B=V.rig&&V.rig.bones;if(!B)return;
-  // p: {ph (фазаи қадам), sp (суръат 0..1 қадам, >1 давидан), air (дар ҳаво), zg (бе вазнӣ), lean}
-  const sp=Math.min(p.sp,2),run=Math.max(0,sp-1),w=Math.min(sp,1),a=p.ph,s=Math.sin(a),c=Math.cos(a);
-  const breath=Math.sin(t*1.8)*.012;
-  if(p.zg){ // бе вазнӣ: ҳамвор, мавҷи ором, дастҳо каме пеш
-    const bob=Math.sin(t*1.1),bob2=Math.sin(t*1.3+1);
-    R(B.hips,-.15+(p.lean||0)*.9+bob*.03);R(B.spine,-.05+bob2*.03);R(B.chest,.0);R(B.neck,.1,0,0);R(B.head,.1-(p.lean||0)*.5);
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+export function poseAstro(t,p){const B=V.rig&&V.rig.bones;if(!B)return;const h=V.astroNative?V.astroNative.h:1,base=B.hips.userData.w.y;
+  const a=p.ph,s=Math.sin(a),c=Math.cos(a),breath=Math.sin(t*1.9);
+  B.hips.position.set(B.hips.userData.w.x,base,B.hips.userData.w.z);
+  if(p.mode==='swim'){const k=Math.sin(t*2.2+a),k2=Math.sin(t*2.2+a+Math.PI),sp=Math.min(1,p.sp);
+    B.hips.position.y=base-.2*h+Math.sin(t*1.4)*.012*h;R(B.hips,1.25+.08*Math.sin(t*1.4),0,Math.sin(t*1.1)*.05);R(B.spine,-.15);R(B.chest,-.1);R(B.neck,-.55);R(B.head,-.25);
+    const st=sp>.05?1:.35;R(B.shL,-2.7+.9*k*st,0,-.55);R(B.shR,-2.7+.9*k2*st,0,.55);R(B.elL,-.35-.5*Math.max(0,k)*st);R(B.elR,-.35-.5*Math.max(0,k2)*st);
+    R(B.hpL,.1+.35*Math.sin(t*5)*st);R(B.hpR,.1-.35*Math.sin(t*5)*st);R(B.knL,.25+.2*Math.max(0,Math.sin(t*5)));R(B.knR,.25+.2*Math.max(0,-Math.sin(t*5)));R(B.anL,.5);R(B.anR,.5);return}
+  if(p.mode==='zg'){const bob=Math.sin(t*1.1),bob2=Math.sin(t*1.3+1);
+    R(B.hips,-.15+(p.lean||0)*.9+bob*.03);R(B.spine,-.05+bob2*.03);R(B.chest,0);R(B.neck,.1);R(B.head,.1-(p.lean||0)*.5);
     R(B.shL,-.5+bob*.15,0,-.5);R(B.shR,-.5-bob*.15,0,.5);R(B.elL,-.5+bob2*.1);R(B.elR,-.5-bob2*.1);R(B.wrL,0);R(B.wrR,0);
     R(B.hpL,-.25+bob*.1);R(B.hpR,-.15-bob*.1);R(B.knL,.45+bob2*.1);R(B.knR,.55-bob2*.1);R(B.anL,.2);R(B.anR,.2);return}
-  if(p.air){R(B.hips,.04,0,0);R(B.spine,-.04);R(B.chest,.02);R(B.neck,0);R(B.head,-.04);
-    R(B.shL,-.9,0,-.5);R(B.shR,-.9,0,.5);R(B.elL,-.4);R(B.elR,-.4);R(B.hpL,-.6);R(B.knL,.9);R(B.anL,.2);R(B.hpR,-.1);R(B.knR,.6);R(B.anR,.1);return}
-  // роҳ / давидан
-  const hipA=.45+.35*run,kn=.5+.45*run,arm=.5+.45*run,bob=(1-Math.abs(c))*.035*w;
-  B.hips.position.y=B.hips.userData.w.y+bob*(V.astroNative?V.astroNative.h:1)*.5*w;
-  R(B.hips,(.05+.1*run)*w,Math.sin(a)*.1*w,Math.sin(a)*.04*w);R(B.spine,breath+(.03+.1*run)*w,-Math.sin(a)*.12*w);R(B.chest,breath*.5,-Math.sin(a)*.1*w);R(B.neck,0,Math.sin(a)*.05*w);R(B.head,-(.03+.07*run)*w-breath);
-  const sL=s,sR=-s; // ним-фазо
-  R(B.hpL,-sL*hipA*w);R(B.hpR,-sR*hipA*w);
-  R(B.knL,(Math.max(0,Math.cos(a)*sL>0?0:1)*0+Math.max(0,-Math.cos(a)))*kn*w+.05*(1-w));R(B.knR,(Math.max(0,Math.cos(a)))*kn*w+.05*(1-w));
-  R(B.anL,sL*.25*w);R(B.anR,sR*.25*w);
-  R(B.shL,sL*arm*w-.05*(1-w)+(breath*2),0,-.12-.05*(1-w));R(B.shR,sR*arm*w-.05*(1-w)-(breath*2),0,.12+.05*(1-w));
-  R(B.elL,-.15-(.2+.7*run)*w-.0,0,0);R(B.elR,-.15-(.2+.7*run)*w,0,0);R(B.wrL,0);R(B.wrR,0)}
+  if(p.mode==='air'){const up=p.vy>0;R(B.hips,.06);R(B.spine,-.04);R(B.chest,.02);R(B.neck,0);R(B.head,-.05);
+    R(B.shL,up?-1.2:-.7,0,-.7);R(B.shR,up?-1.2:-.7,0,.7);R(B.elL,-.35);R(B.elR,-.35);
+    R(B.hpL,up?-.75:-.35);R(B.knL,up?1.1:.5);R(B.anL,.25);R(B.hpR,up?-.1:.1);R(B.knR,up?.7:.25);R(B.anR,.1);return}
+  const w=sm(.04,.35,p.sp),run=sm(1,1.9,p.sp),sway=Math.sin(t*.7);
+  // истодан: нафас, вазн ба як по, нигоҳ ба гирду атроф
+  const iw=1-w;
+  // қадам
+  const A=(.42+.28*run)*w,K=(.75+.55*run)*w,arm=(.42+.5*run)*w;
+  const swL=Math.max(0,c),swR=Math.max(0,-c);                       // фазаи парвози по (бурдан ба пеш)
+  const hipL=-A*s,hipR=A*s;
+  const L=.5*h,drop=L*(1-Math.cos(A*Math.abs(s)))+L*.06*w*Math.abs(c);
+  B.hips.position.y=base-drop+(.012*h*breath)*iw;
+  R(B.hips,(.05+.13*run)*w,s*.14*w+sway*.03*iw,Math.sin(a+Math.PI/2)*.05*w+sway*.025*iw);
+  R(B.spine,breath*.012+(.03+.1*run)*w,-s*.16*w);R(B.chest,breath*.015,-s*.12*w);R(B.neck,0,s*.07*w+Math.sin(t*.45)*.25*iw);R(B.head,-(.04+.06*run)*w-breath*.01,Math.sin(t*.45+1)*.1*iw);
+  R(B.hpL,hipL-.03*iw);R(B.hpR,hipR-.03*iw);
+  R(B.knL,K*swL+.18*w*Math.max(0,-s*c*0)+.06*iw+(.12*w)*Math.max(0,-c*.5),0,0);R(B.knR,K*swR+.06*iw+(.12*w)*Math.max(0,c*.5));
+  R(B.anL,-hipL*.7-B.knL.rotation.x*.35);R(B.anR,-hipR*.7-B.knR.rotation.x*.35);
+  R(B.shL,s*arm-.06*iw+breath*.02,0,-.1-.04*iw);R(B.shR,-s*arm-.06*iw-breath*.02,0,.1+.04*iw);
+  R(B.elL,-.12-(.15+.75*run)*w-.05*iw);R(B.elR,-.12-(.15+.75*run)*w-.05*iw);R(B.wrL,0);R(B.wrR,0)}
 export async function loadVehicles(onProg){const u=MD();const ld=new GLTFLoader();
   const [s,a]=await Promise.all([ld.loadAsync(u.ship,e=>onProg&&onProg('ship',e)),ld.loadAsync(u.astronaut,e=>onProg&&onProg('astro',e))]);
   V.ship=buildShip(s);V.astro=buildAstro(a);V.ready=true;return V}

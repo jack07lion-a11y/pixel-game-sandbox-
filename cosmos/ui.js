@@ -15,6 +15,7 @@ export function initUI(c){camera=c;
   $('#menuBtn').onclick=()=>$('#drawer').classList.toggle('open');$('#closeD').onclick=()=>$('#drawer').classList.remove('open');
   $('#ov').onclick=cam.overview;$('#fly').onclick=()=>cam.setMode(S.mode==='fly'?'look':'fly');
   $('#tm').onclick=()=>{let i=S.paused?TIMES.length:TIMES.findIndex(t=>t[0]===S.mul);i=(i+1)%(TIMES.length+1);if(i===TIMES.length){S.paused=true}else{S.paused=false;S.mul=TIMES[i][0]}syncUI()};
+  addEventListener('cosmos:time',()=>syncUI());
   $('#info').onclick=()=>{S.cardOpen=!S.cardOpen;showCard()};
   cam.hooks.changed=o=>{refreshCard();buildMenu();markLabels();S.cardOpen=true;showCard()};
   cam.hooks.arrive=o=>announce(o);

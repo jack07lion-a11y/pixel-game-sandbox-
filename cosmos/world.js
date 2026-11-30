@@ -168,7 +168,7 @@ function place(o){const d=o.d;
     o.anchor.position.copy(orb3(d.inc,d.Om||0,R*Math.cos(nu+w),R*Math.sin(nu+w)));o.nu=nu;o.rAU=r}
   else if(d.orb){const e=d.e||0,M=(d.retro?-1:1)*(d.ph+S.t/d.vp*6.2832),E=kepler(((M%6.2832)+6.2832)%6.2832,e);o.anchor.position.copy(orb3(d.inc||0,0,d.orb*(Math.cos(E)-e),d.orb*Math.sqrt(1-e*e)*Math.sin(E)));if(d.tidal)o.spinG.rotation.y=M+1.57}
   if(!d.tidal&&d.spin)o.spinG.rotation.y=S.t/d.spin*6.2832;
-  if(o.id==='earth')o.spinG.rotation.y=Math.PI/2+EARTH_GMST0+S.t/86164.1*6.2832}
+  if(o.id==='earth')o.spinG.rotation.y=Math.PI/2+EARTH_GMST0-2.4015+S.t/86164.1*6.2832}
 export function placeNow(o){if(o.parent)placeNow(o.parent);place(o);o.anchor.updateWorldMatrix(true,false);o.pos.setFromMatrixPosition(o.anchor.matrixWorld)}
 export function updateWorld(){for(const o of list)o.prevPos.copy(o.pos);trojRot.rotation.y=-(B.jupiter.nu||0);for(const o of list)if(!o.hidden)place(o);scene.updateMatrixWorld();for(const o of list)if(!o.fixed&&!o.hidden){if(o.far)o.pos.copy(o.parent.pos).add(o.anchor.position);else o.pos.setFromMatrixPosition(o.anchor.matrixWorld)}tails();
   for(const o of list)if(o.clouds)o.clouds.rotation.y=S.t*1.2e-5;
