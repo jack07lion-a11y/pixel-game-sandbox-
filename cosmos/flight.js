@@ -4,7 +4,8 @@ import {S,B,list,H,AY,keys,joy} from './state.js';
 import {V,loadVehicles,poseAstro,shipFx} from './vehicles.js';
 import {initSurface,updateSurface,hideSurface,atmOf,setLamp} from './surface.js';
 import {L,U,fmt} from './i18n.js';
-import {musicSwell} from './audio.js';
+import {musicSwell,musicGate} from './audio.js';
+import {sfxCharge,sfxJump,sfxArrive} from './sfx.js';
 import {isLand} from './earthmap.js';
 import {EPOCH_MS} from './world.js';
 
@@ -92,8 +93,8 @@ export function aim(){if(F.form!=='ship'||!F.wp)return;F.aim=1}
 export function startWarp(){if(F.form!=='ship'||F.warp||!F.wp)return;const o=B[F.wp];if(!o)return;
   const d=H.pos.distanceTo(o.pos),dArr=Math.max(300,focusDist(o)*1.3);
   if(d<dArr*1.6){toast(L(UIX.alreadyNear));return}
-  F.landed=null;F.warp={t:0,ph:'charge',o,dArr};}
-function endWarp(){F.warp=null;F.fade=0;F.flash=0;const f=$('#fade');if(f)f.style.opacity=0;if(V.ship){V.ship.scale.set(1,1,1);V.ship.visible=true}}
+  F.landed=null;F.warp={t:0,ph:'charge',o,dArr};sfxCharge(3.4)}
+function endWarp(){musicGate(1);F.warp=null;F.fade=0;F.flash=0;const f=$('#fade');if(f)f.style.opacity=0;if(V.ship){V.ship.scale.set(1,1,1);V.ship.visible=true}}
 
 // ---------- ҳар кадр ----------
 const fwdOf=(q,o)=>o.set(0,0,-1).applyQuaternion(q);
@@ -178,11 +179,11 @@ let swId='';
 function bigNear(o,d){if(!o)return;const big=['planet','star','dwarf'].includes(o.d.type)||o.R>1500;if(!big)return;if(swId!==o.id&&d<o.R*5){swId=o.id;musicSwell()}else if(swId===o.id&&d>o.R*25)swId=''}
 function warpStep(dt,camera){const w=F.warp;w.t+=dt;const fade=$('#fade'),chg=$('#chg');
   if(w.ph==='charge'){const u=w.t/3.4;if(chg){chg.style.display='block';chg.firstElementChild.style.width=(u*100|0)+'%'}F.flash=0;
-    if(u>=1){w.ph='jump';w.t=0;if(chg)chg.style.display='none'}}
-  else if(w.ph==='jump'){F.flash=w.t<.12?w.t/.12:Math.max(0,1-(w.t-.12)/.5);const fa=cl((w.t-.3)/1.5,0,1);if(fade)fade.style.opacity=fa;
+    if(u>=1){w.ph='jump';w.t=0;if(chg)chg.style.display='none';sfxJump()}}
+  else if(w.ph==='jump'){F.flash=w.t<.12?w.t/.12:Math.max(0,1-(w.t-.12)/.5);const fa=cl((w.t-.3)/1.5,0,1);if(fade)fade.style.opacity=fa;musicGate(1-fa);
     if(w.t>=1.9){w.ph='black';w.t=0;teleport(w.o,w.dArr)}}
-  else if(w.ph==='black'){if(fade)fade.style.opacity=1;if(w.t>.7){w.ph='arrive';w.t=0}}
-  else if(w.ph==='arrive'){const fa=1-cl(w.t/2.2,0,1);if(fade)fade.style.opacity=fa*fa;F.flash=0;if(w.t>5.5)endWarp()}}
+  else if(w.ph==='black'){musicGate(0);if(fade)fade.style.opacity=1;if(w.t>.7){w.ph='arrive';w.t=0;musicSwell();sfxArrive()}}
+  else if(w.ph==='arrive'){const fa=1-cl(w.t/2.2,0,1);if(fade)fade.style.opacity=fa*fa;musicGate(1-fa*fa);F.flash=0;if(w.t>5.5)endWarp()}}
 function teleport(o,dArr){const dir=_a.copy(H.pos).sub(o.pos);if(dir.lengthSq()<1e-12)dir.set(0,0,1);dir.normalize();
   H.pos.copy(o.pos).addScaledVector(dir,dArr);const to=dir.clone().negate();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(cl(to.y,-1,1));F.roll=0;shipQuat(F.q);F.camQ.copy(F.q);
   F.vel.copy(to).multiplyScalar(C_U*.99);F.thr=0;F.spin.clear();if(V.ship)V.ship.visible=true}

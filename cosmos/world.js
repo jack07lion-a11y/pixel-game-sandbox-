@@ -177,12 +177,16 @@ export function updateWorld(){for(const o of list)o.prevPos.copy(o.pos);trojRot.
 
 // ---------- ҳаҷми намоишӣ: андозаи ҳақиқӣ, вале аз дур каме калонтар (ҳадди ақал ~нуқта) ----------
 const FLOOR={bh:.003,pulsar:.003,quasar:.004,nebula:.006,cluster:.005,galaxy:.0035,exo:.0042,star:.0042,planet:.0042,dwarf:.0042,moon:.0042,hypo:.0042,asteroid:.0016,comet:.0016,probe:.0016};
+const _fw=new THREE.Vector3();
 export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
+  _fw.set(0,0,-1).applyQuaternion(cam.quaternion);const th=Math.tan(cam.fov*Math.PI/360),halfAng=Math.atan(th*Math.sqrt(1+cam.aspect*cam.aspect))+.5;  // конуси дидан + ҳошияи 29° (пайдошавии ногаҳонӣ нест)
   for(const m of shells)m.visible=cp.distanceTo(m.userData.c)>m.userData.R*.8;if(HP){const v=cp.length()>HP[2]*.8;HP[0].visible=HP[1].visible=v} // k = пиксел бар радиан
   for(const o of list){const d=o.d,t=d.type;if(t==='region')continue;
     const dist=Math.max(1e-9,cp.distanceTo(o.pos));
     let vis=true;if(o.parent&&o.parent.moonRange&&(t==='moon'||t==='probe'||t==='exo')){vis=cp.distanceTo(o.parent.pos)<o.parent.moonRange}
-    if(o.id===S.focus)vis=true;o.hidden=!vis;if(o.anchor.visible!==vis)o.anchor.visible=vis;if(!vis)continue;
+    if(o.id===S.focus)vis=true;o.hidden=!vis;
+    let show=vis;if(vis&&o.id!==S.focus&&S.mode!=='fly'||(vis&&S.mode==='fly'&&o.id!==S.focus)){const rv=(o.R*Math.max(o.s||1,1)+(o.ringR||0)+(o.tailL||0))*(o.id==='sun'?15:3);if(dist>rv){const ca=(o.pos.x-cp.x)*_fw.x+(o.pos.y-cp.y)*_fw.y+(o.pos.z-cp.z)*_fw.z;const ang=Math.acos(Math.max(-1,Math.min(1,ca/dist)));if(ang-Math.asin(Math.min(1,rv/dist))>halfAng)show=false}}
+    if(o.anchor.visible!==show)o.anchor.visible=show;if(!show)continue;
     let af=FLOOR[t]||.002;if(d.far&&t==='star')af=.0028;else if(t==='planet'||t==='dwarf'||t==='star'||t==='moon'||t==='hypo'||t==='exo'){af=Math.max(FLOOR[t]*Math.pow(Math.max(d.R*1000/6371,1e-3),.35),.0016)}
     const s=Math.max(1,af*dist/o.R);if(Math.abs(s-o.s)>1e-4*o.s){o.s=s;o.body.scale.setScalar(s);o.body.updateMatrixWorld(true)}
     if(o.id==='sun'){const cap=2e9/o.s;for(const sp of o.sunSp)sp.scale.setScalar(Math.min(sp.userData.base,cap))}

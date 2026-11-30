@@ -6,6 +6,7 @@ import * as cam from './camera.js';
 import {initUI,updateLabels,pick,applyLang} from './ui.js';
 import {PERF,initPerf,perfTick} from './perf.js';
 import {tickSun} from './sun.js';
+import {sfxArm} from './sfx.js';
 import {setLang,getLang} from './i18n.js';
 import {armMusic,cycleMusic,musicLevel,musicTick,musicBase} from './audio.js';
 
@@ -18,7 +19,7 @@ const camera=new THREE.PerspectiveCamera(50,1,1e-9,1e13),farCam=new THREE.Perspe
 // far=1e27: m10 float32 ≡ -1 → ndc z≡1 (кеси нодуруст). Бо m10=-0.9999 «дурӣ» беохир мешавад ва буриш хато намекунад (чуқурӣ аз log-буфер)
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();for(const c of[camera,farCam,cam.heroCam]){c.aspect=w/h;c.updateProjectionMatrix();c.projectionMatrix.elements[10]=-.9999;c.projectionMatrixInverse.copy(c.projectionMatrix).invert()}}
 addEventListener('resize',resize);resize();
-scene.add(camera);initUI(camera);armMusic();cam.initHUD();
+scene.add(camera);initUI(camera);armMusic();cam.initHUD();sfxArm();
 // муҳити рӯшноӣ барои фулузи модели киштӣ (бе HDR-и беруна)
 {const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene();es.background=new THREE.Color(0x0b0d22);
  const pl=(c,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};

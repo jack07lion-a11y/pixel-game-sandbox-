@@ -28,9 +28,12 @@ export function armMusic(){if(REMOTE()&&lv>0){startMusic();return}
 
 // ---- динамикаи садо: пойгоҳ (мушоҳида 1, киштӣ паст) + «шӯриш» ҳангоми наздик шудан ба сайёра/ситора: ~12 с баланд, баъд оҳиста паст ----
 const SW={up:2,hold:12,down:10,peak:1.7};
+let gate=1;
 export function musicBase(v){base=v}
+export function musicGate(g){gate=g}
 export function musicSwell(){if(swellT<0||swellT>SW.up+SW.hold*.5)swellT=0}
-export function musicTick(dt){let m=base;
+export function musicTick(dt){let m=base;let pk0=0;
   if(swellT>=0){swellT+=dt;const t=swellT,pk=Math.max(base,SW.peak);
     if(t<SW.up)m=base+(pk-base)*(t/SW.up);else if(t<SW.up+SW.hold)m=pk;else if(t<SW.up+SW.hold+SW.down)m=pk+(base-pk)*((t-SW.up-SW.hold)/SW.down);else swellT=-1}
+  m*=gate;
   if(Math.abs(m-mixV)>.01){mixV=m;if(REMOTE()&&started)post({cmd:'level',lv:LV[lv],mix:m});if(mixG)mixG.gain.setTargetAtTime(m,ctx.currentTime,.25)}}

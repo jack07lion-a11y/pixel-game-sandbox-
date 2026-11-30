@@ -18,7 +18,7 @@ export const focusDistFor=o=>{const t=o.d.type;if(o.id==='sun')return o.R*9;if(o
 export const minDistFor=o=>o.d.type==='region'?1e5:o.R*1.08+1e-6;
 
 // ---------- фокус ва парвози камера ----------
-export function focus(id,instant){const o=B[id];if(!o)return;
+export function focus(id,instant){S.prev=null;const o=B[id];if(!o)return;
   if(S.mode==='fly'){flight.setWaypoint(id);S.focus=id;hooks.changed(o);return}
   if(o.hidden)placeNow(o);
   const eff=tmp.copy(S.tgt).add(S.pan),dist1=focusDistFor(o);S.focus=id;S.auto=o.d.type!=='region'&&id!=='sun';S.vyaw=S.vpitch=0;
@@ -27,7 +27,7 @@ export function focus(id,instant){const o=B[id];if(!o)return;
   S.tw={t0:performance.now()/1000,dur,from:eff.clone(),d0:S.dist,d1:dist1,id};S.pan.set(0,0,0);S.distGoal=dist1;hooks.changed(o)}
 export function overview(){const sun=B.sun;S.focus='sun';S.auto=false;if(S.mode==='fly')setMode('look',true);
   const eff=S.tgt.clone().add(S.pan);S.tw={t0:performance.now()/1000,dur:2.6,from:eff,d0:S.dist,d1:1.5e7,id:'sun'};S.pan.set(0,0,0);S.distGoal=1.5e7;S.pitch=.62;hooks.changed(sun)}
-export function zoom(f){const o=B[S.focus];S.distGoal=cl(S.distGoal*f,minDistFor(o),MAXD);if(S.tw)S.tw.d1=cl(S.tw.d1*f,minDistFor(o),MAXD)}
+export function zoom(f){S.prev=null;const o=B[S.focus];S.distGoal=cl(S.distGoal*f,minDistFor(o),MAXD);if(S.tw)S.tw.d1=cl(S.tw.d1*f,minDistFor(o),MAXD)}
 export function setMode(m,toSun){if(S.mode===m)return;const prev=S.mode;S.mode=m;document.body.dataset.mode=m;
   if(m==='fly'){flight.enter(hooks.camera);S.tw=null}
   else{const nb=flight.F.nearest;flight.leave();if(prev==='fly'&&!toSun&&nb){S.focus=nb.id;S.tgt.copy(nb.pos);S.pan.set(0,0,0);S.dist=S.distGoal=Math.max(focusDistFor(nb),flight.F.dN*1.2+nb.R);S.tw=null;S.auto=false}}
@@ -43,9 +43,11 @@ export const preload=()=>flight.preload();
 export function update(dt,camera){
   if(S.mode==='look'){const o=B[S.focus];const now=performance.now()/1000;
     if(S.tw){const tw=S.tw,u=cl((now-tw.t0)/tw.dur,0,1),e=ease(u);S.tgt.copy(tw.from).lerp(B[tw.id].pos,e);S.dist=Math.exp(Math.log(tw.d0)+(Math.log(tw.d1)-Math.log(tw.d0))*e);
-      if(S.auto&&S.focus!=='sun')autoAlign(o,dt,3.2);if(u>=1){S.tw=null;S.dist=tw.d1;hooks.arrive(o);if(['planet','star','dwarf'].includes(o.d.type))musicSwell()}}
+      if(S.auto&&S.focus!=='sun')autoAlign(o,dt,3.2);if(u>=1){S.tw=null;S.dist=tw.d1;hooks.arrive(o);if(['planet','star','dwarf'].includes(o.d.type))musicSwell();if(o.d.type!=='region'){S.prev={t0:now,dur:Math.min(9,5+Math.log10(1+o.R)*.5),y0:S.yaw,p0:S.pitch,tot:-Math.PI*2};S.vyaw=S.vpitch=0}}}
     else{S.tgt.copy(o.pos);S.dist=Math.exp(Math.log(S.dist)+(Math.log(S.distGoal)-Math.log(S.dist))*(1-Math.exp(-dt*10)));
-      if(S.auto&&S.focus!=='sun'&&!dragging&&Math.abs(S.vyaw)<.05)autoAlign(o,dt,1.2)}
+      if(S.prev){const p=S.prev,u=(now-p.t0)/p.dur;if(dragging||u>=1)S.prev=null;else{const e=ease(u);S.yaw=p.y0+p.tot*e;S.pitch=cl(p.p0+Math.sin(u*Math.PI)*.16,-1.4,1.4);S.vyaw=S.vpitch=0}}
+      else if(S.auto&&S.focus!=='sun'&&!dragging&&Math.abs(S.vyaw)<.05)autoAlign(o,dt,1.2);
+      if(!S.prev&&!dragging&&Math.abs(S.vyaw)<.05)S.yaw+=.012*dt}
     if(!dragging){S.yaw+=S.vyaw*dt;S.pitch=cl(S.pitch+S.vpitch*dt,-1.5,1.5);const k=Math.exp(-dt*3.2);S.vyaw*=k;S.vpitch*=k}
     const cp=Math.cos(S.pitch),d=S.dist;camera.position.set(S.tgt.x+S.pan.x+Math.sin(S.yaw)*cp*d,S.tgt.y+S.pan.y+Math.sin(S.pitch)*d,S.tgt.z+S.pan.z+Math.cos(S.yaw)*cp*d);
     camera.lookAt(tmp.copy(S.tgt).add(S.pan))}
