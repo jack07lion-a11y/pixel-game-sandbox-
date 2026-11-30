@@ -17,8 +17,8 @@ export function initUI(c){camera=c;
   $('#tm').onclick=()=>{let i=S.paused?TIMES.length:TIMES.findIndex(t=>t[0]===S.mul);i=(i+1)%(TIMES.length+1);if(i===TIMES.length){S.paused=true}else{S.paused=false;S.mul=TIMES[i][0]}syncUI()};
   addEventListener('cosmos:time',()=>syncUI());
   $('#info').onclick=()=>{S.cardOpen=!S.cardOpen;showCard()};
-  cam.hooks.changed=o=>{refreshCard();buildMenu();markLabels();S.cardOpen=true;showCard()};
-  cam.hooks.arrive=o=>announce(o);
+  cam.hooks.changed=o=>{refreshCard();buildMenu();markLabels();S.cardOpen=false;showCard()};
+  cam.hooks.arrive=o=>{announce(o);if(S.noCard){S.noCard=false;return}const id=o.id;setTimeout(()=>{if(S.focus===id&&S.mode==='look'&&!S.tw){S.cardOpen=true;showCard()}},700)};
   cam.hooks.mode=m=>{$('#hint').textContent=L(m==='fly'?UI.hintFly:UI.hint);syncUI();refreshCard();showCard()};
   cam.hooks.near=(o,d)=>{if(d<o.R*2.5&&annLast!==o.id)announce(o);else if(d>o.R*14&&annLast===o.id)annLast=''};
   applyLang()}
@@ -31,6 +31,7 @@ function labelMax(o){const d=o.d,t=d.type;if(INF.has(o.id)||d.lmInf)return Infin
   if(t==='planet')return 25*a;if(t==='dwarf'||t==='hypo')return 12*Math.min(a,4e7);if(t==='probe')return 10*Math.min(a,3e7);
   if(t==='asteroid'||t==='comet')return 8*Math.min(a,2e7);return Infinity}
 function isVisLabel(o,dist){const f=B[S.focus],t=o.d.type;if(o===f)return true;
+  if(S.mode!=='fly'){const cd=camera.position.length();if(o.far&&cd<3e8)return false;if(t==='region'&&dist>(o.d.dist||1e7)*1.3)return false;if(t==='probe'&&cd>8e5&&!o.parent)return false}if(o.tier>0&&o.dustF<.6&&S.mode!=='fly')return false;
   if(t==='moon'||t==='exo'||(t==='probe'&&o.parent))return S.mode==='fly'?dist<o.parent.R*60:(o.parent===f||(f.parent&&o.parent===f.parent));
   if(dist>o.labelMax)return false;
   if(S.mode==='fly'){const n=H.nearest,fw=cam.flightApi.F.wp;return o.id===fw||o.id==='sun'&&dist<5e6||(n&&(o===n||o.parent===n||(n.parent===o&&dist<n.R*80)))||(t==='planet'&&dist<3e5)}

@@ -108,6 +108,13 @@ for(const d of ALL){
   if(d.type==='hypo'){o.mesh.material=new THREE.MeshBasicMaterial({color:d.ghost,wireframe:true,transparent:true,opacity:.5,depthWrite:false});if(o.ol){o.ol.visible=false;o.ol=null}}
   o.far=!!(d.cosmic||(d.parent&&B[d.parent]&&B[d.parent].far));(o.far?cosmicRoot:scene).add(o.anchor);B[d.id]=o;list.push(o)}
 for(const o of list){const p=o.d.parent;if(p){o.parent=B[p];B[p].children.push(o);B[p].anchor.add(o.anchor)}}
+// ---- қабатҳои аҳамият: Офтоб+8 сайёра ҳамеша пурра; боқӣ аз дур «ғубор», бо наздик шудан оҳиста зоҳир мешаванд ----
+{const P8=new Set(['sun','mercury','venus','earth','mars','jupiter','saturn','uranus','neptune']);
+ for(const o of list){const t=o.d.type;let k=-1;if(o.far||t==='region')k=-1;else if(P8.has(o.id))k=0;
+  else if((t==='dwarf'&&o.R>500)||(t==='moon'&&o.R>1000))k=1;
+  else if(t==='moon'||t==='dwarf'||t==='asteroid')k=2;else if(t==='comet'||t==='probe'||t==='hypo'||t==='exo')k=3;else k=-1;
+  o.tier=k;o.dustF=1}}
+const TIER_FULL=[0,3,.6,.3],TIER_DUST=[0,25,6,3];
 // чароғи ситора барои экзосайёраҳо
 for(const o of list)if(o.far&&o.d.type==='star'&&o.children.length)o.anchor.add(new THREE.PointLight(0xfff0d0,3.2,0,0));
 // диапазони намоёни моҳҳо
@@ -144,7 +151,7 @@ export const kuiper=new THREE.Group();scene.add(kuiper);
 kuiper.add(ringPoints(20000,AU*30,AU*50,AU*8,21,0x8fb0d8,1.1));
 kuiper.add(rocks(1500,22,(rr,p)=>{const a=rr()*6.2832,r=AU*(30+rr()*20),y=(rr()-.5)*AU*4*rr();p.set(Math.cos(a)*r,y,Math.sin(a)*r)},300,2500,[.9,.95,1.1]));
 {const rr=rng(33),N=7000,pos=new Float32Array(N*3);for(let i=0;i<N;i++){const z=rr()*2-1,t=rr()*6.2832,q=Math.sqrt(1-z*z),R=AU*(5000+rr()*45000);pos.set([q*Math.cos(t)*R,z*R,q*Math.sin(t)*R],i*3)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:2.4,sizeAttenuation:false,color:0xaad8ff,transparent:true,opacity:.75,depthWrite:false})))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const oortP=new THREE.Points(g,new THREE.PointsMaterial({size:2.4,sizeAttenuation:false,color:0xaad8ff,transparent:true,opacity:.75,depthWrite:false}));scene.add(oortP);window.__oortP=oortP}
 {const hp=new THREE.Group(),mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(1,3),new THREE.MeshBasicMaterial({color:0x6aa8ff,wireframe:true,transparent:true,opacity:.09,depthWrite:false}));
   const Rh=AU*120;mesh.scale.set(Rh,Rh*.82,Rh*1.05);mesh.position.z=-Rh*.1;hp.add(mesh);const fr=glow(0x5f9bff,1,2.0,.9);fr.scale.copy(mesh.scale);fr.position.copy(mesh.position);hp.add(fr);scene.add(hp);HP=[mesh,fr,Rh]}
 
@@ -182,17 +189,23 @@ export function updateWorld(){for(const o of list)o.prevPos.copy(o.pos);trojRot.
 const FLOOR={bh:.003,pulsar:.003,quasar:.004,nebula:.006,cluster:.005,galaxy:.0035,exo:.0042,star:.0042,planet:.0042,dwarf:.0042,moon:.0042,hypo:.0042,asteroid:.0016,comet:.0016,probe:.0016};
 const _fw=new THREE.Vector3();
 export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
+  {const dS=cp.length();if(window.__web&&window.__web.visible!==(dS>4e9))window.__web.visible=dS>4e9}
+  {const dS=cp.length();if(regionVis.visible!==(dS<1.2e6||S.mode==='fly'||(B[S.focus]&&B[S.focus].d.type==='region')))regionVis.visible=(dS<1.2e6||S.mode==='fly'||(B[S.focus]&&B[S.focus].d.type==='region'))}
+  {const dS=cp.length(),ov=dS>2.5e7;if(window.__oortP&&window.__oortP.visible!==ov)window.__oortP.visible=ov;if(HP&&HP[0]){HP[0].visible=HP[1].visible=ov&&cp.length()>HP[2]*.8}}
   {const rc=Math.hypot(cp.x,cp.z);const br=belt.children[1],kr=kuiper.children[1];if(br){const d=Math.max(0,AU*2.15-rc,rc-AU*3.25,Math.abs(cp.y)-AU*.3);const v=d<AU*.6;if(br.visible!==v)br.visible=v}
    if(kr){const d=Math.max(0,AU*30-rc,rc-AU*50,Math.abs(cp.y)-AU*4);const v=d<AU*10;if(kr.visible!==v)kr.visible=v}}
-  _fw.set(0,0,-1).applyQuaternion(cam.quaternion);const th=Math.tan(cam.fov*Math.PI/360),halfAng=Math.atan(th*Math.sqrt(1+cam.aspect*cam.aspect))+.5;  // конуси дидан + ҳошияи 29° (пайдошавии ногаҳонӣ нест)
-  for(const m of shells)m.visible=cp.distanceTo(m.userData.c)>m.userData.R*.8;if(HP){const v=cp.length()>HP[2]*.8;HP[0].visible=HP[1].visible=v} // k = пиксел бар радиан
+  const dFarHide=cp.length()<3e8&&S.mode!=='fly';_fw.set(0,0,-1).applyQuaternion(cam.quaternion);const th=Math.tan(cam.fov*Math.PI/360),halfAng=Math.atan(th*Math.sqrt(1+cam.aspect*cam.aspect))+.5;  // конуси дидан + ҳошияи 29° (пайдошавии ногаҳонӣ нест)
+  {const sv=cp.length()>2e7||(B[S.focus]&&B[S.focus].d.type==='region');for(const m of shells)m.visible=sv&&cp.distanceTo(m.userData.c)>m.userData.R*.8}if(HP){const v=cp.length()>HP[2]*.8;HP[0].visible=HP[1].visible=v} // k = пиксел бар радиан
   for(const o of list){const d=o.d,t=d.type;if(t==='region')continue;
     const dist=Math.max(1e-9,cp.distanceTo(o.pos));
     let vis=true;if(o.parent&&o.parent.moonRange&&(t==='moon'||t==='probe'||t==='exo')){vis=cp.distanceTo(o.parent.pos)<o.parent.moonRange}
     if(o.id===S.focus)vis=true;o.hidden=!vis;
+    if(vis&&o.far&&dFarHide&&o.id!==S.focus&&['nebula','cluster','galaxy','bh','pulsar','quasar'].includes(t))vis=false;
     let show=vis;if(vis&&o.id!==S.focus&&S.mode!=='fly'||(vis&&S.mode==='fly'&&o.id!==S.focus)){const rv=(o.R*Math.max(o.s||1,1)+(o.ringR||0)+(o.tailL||0))*(o.id==='sun'?15:3);if(dist>rv){const ca=(o.pos.x-cp.x)*_fw.x+(o.pos.y-cp.y)*_fw.y+(o.pos.z-cp.z)*_fw.z;const ang=Math.acos(Math.max(-1,Math.min(1,ca/dist)));if(ang-Math.asin(Math.min(1,rv/dist))>halfAng)show=false}}
     if(o.anchor.visible!==show)o.anchor.visible=show;if(!show)continue;
     let af=FLOOR[t]||.002;if(d.far&&t==='star')af=.0028;else if(t==='planet'||t==='dwarf'||t==='star'||t==='moon'||t==='hypo'||t==='exo'){af=Math.max(FLOOR[t]*Math.pow(Math.max(d.R*1000/6371,1e-3),.35),.0016)}
+    if(o.tier>0&&o.id!==S.focus){const dA=dist/AU,f0=TIER_FULL[o.tier],f1=TIER_DUST[o.tier];let f=Math.min(1,Math.max(0,(f1-dA)/(f1-f0)));f=f*f*(3-2*f);o.dustF=f;af*=(o.tier>=2?.1:.2)+(o.tier>=2?.9:.8)*f;if(o.mesh&&o.mesh.material&&o.mesh.material.color&&Math.abs((o._tint||1)-(.42+.58*f))>.05){o._tint=.42+.58*f;o.mesh.material.color.setScalar(o._tint)}if(t==='dwarf'&&o.orbitLine&&o.orbitLine.visible!==(f>.3))o.orbitLine.visible=f>.3}else o.dustF=1;
+    if(o.tier===0&&o.id!=='sun')af*=1.5;
     const s=Math.max(1,af*dist/o.R);if(Math.abs(s-o.s)>1e-4*o.s){o.s=s;o.body.scale.setScalar(s);o.body.updateMatrixWorld(true)}
     if(o.id==='sun'){const cap=2e9/o.s;for(const sp of o.sunSp)sp.scale.setScalar(Math.min(sp.userData.base,cap))}
     if(o.ol){const px=o.R*s/dist*k;const v=px>9;if(o.ol.visible!==v)o.ol.visible=v}
@@ -223,7 +236,7 @@ const shells=[];const shellReg=(m,R,c)=>{m.userData.R=R;m.userData.c=c||new THRE
   if(d.tail){const m=new THREE.Mesh(new THREE.ConeGeometry(1,1,24,1,true),new THREE.MeshBasicMaterial({color:0x6aa8ff,wireframe:true,transparent:true,opacity:.1,depthWrite:false}));m.rotation.x=-Math.PI/2;m.scale.set(AU*110,AU*340,AU*110);m.position.z=-AU*200;regionVis.add(m);shellReg(m,AU*90,m.position.clone())}}}
 // ---------- Роҳи Шир, торҳои кайҳонӣ, қабатҳои азим ----------
 export const mw=buildMilkyWay();cosmicRoot.add(mw);
-{const web=buildCosmicWeb();cosmicRoot.add(web);
+{const web=buildCosmicWeb();cosmicRoot.add(web);window.__web=web;
   const shell=(r,col,sc,pos,op=.07)=>{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1,3),new THREE.MeshBasicMaterial({color:col,wireframe:true,transparent:true,opacity:op,depthWrite:false}));m.scale.set(r*sc[0],r*sc[1],r*sc[2]);m.position.set(...pos);cosmicRoot.add(m);shellReg(m,r,m.position.clone());return m};
   shell(45.7e9*LY,0xff9a4a,[1,1,1],[0,0,0],.05);               // канори Коиноти намоён (CMB)
   shell(300000*LY,0xa07aff,[1,1,.8],galToWorld(0,0,0),.05);     // ҳалои модаи сиёҳ
