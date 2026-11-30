@@ -5,6 +5,7 @@ import {scene,farScene,cosmicRoot,KFAR,updateWorld,applyScale,sky,orbitLines,EPO
 import * as cam from './camera.js';
 import {initUI,updateLabels,pick,applyLang} from './ui.js';
 import {PERF,initPerf,perfTick} from './perf.js';
+import {tickSun} from './sun.js';
 import {setLang,getLang} from './i18n.js';
 import {armMusic,cycleMusic,musicLevel,musicTick,musicBase} from './audio.js';
 
@@ -33,7 +34,7 @@ updateWorld();S.tgt.copy(B.sun.pos);cam.focus('sun',true);S.dist=S.distGoal=1.5e
 let last=performance.now(),fpsA=0,fpsN=0,fps=60;
 const showPerf=/[?&]perf/.test(location.search);if(showPerf)$('#fps').style.opacity=1;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=performance.now();
-  musicBase(S.mode==='fly'?(cam.flightApi.F.form==='eva'?.6:.4):1);musicTick(dt);
+  tickSun();musicBase(S.mode==='fly'?(cam.flightApi.F.form==='eva'?.6:.4):1);musicTick(dt);
   if(!S.paused)S.t+=dt*S.mul;
   const q0=performance.now();updateWorld();const q1=performance.now();cam.update(dt,camera);camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
   const k=innerHeight/(2*Math.tan(camera.fov*Math.PI/360));applyScale(camera,k);const q2=performance.now();

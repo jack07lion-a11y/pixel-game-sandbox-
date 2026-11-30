@@ -1,6 +1,6 @@
 module.exports=async(pg,shot,ev,scen)=>{
   const W=ms=>pg.waitForTimeout(ms),F=()=>ev(()=>{const F=COSMOS.flight.F;return JSON.stringify({form:F.form,thr:+F.thr.toFixed(2),altKm:+(F.alt*1000).toFixed(3),near:F.nearest&&F.nearest.id,landed:F.landed&&F.landed.id,gnd:F.eva.gnd&&F.eva.gnd.id,kms:+F.speedKms.toFixed(3),warp:F.warp&&F.warp.ph,wp:F.wp})});
-  await ev(()=>{COSMOS.focus('earth',true)});await W(600);
+  const FOC=scen.startsWith('sun')?'sun':'earth';await ev(f=>{COSMOS.focus(f,true)},FOC);await W(600);
   await ev(()=>COSMOS.setMode('fly'));await pg.waitForFunction(()=>document.querySelector('#spv'));await W(5000);
   await shot('s0');
   const parts=scen.startsWith('land:')?scen.slice(5).split(':'):['moon'],BODY=parts[0],LL=parts.length>2?[+parts[1],+parts[2]]:null;
@@ -16,6 +16,7 @@ module.exports=async(pg,shot,ev,scen)=>{
     await ev(()=>{COSMOS.flight.F.thr=.3});await W(4000);console.log('takeoff',await F());await shot('takeoff');
     console.log('perf',await ev(()=>JSON.stringify({js:COSMOS.PERF.js,cpu:COSMOS.PERF.cpu,calls:COSMOS.PERF.calls,tri:COSMOS.PERF.tris})));
   }
+  if(scen==='sun'){await ev(()=>{const s=COSMOS.B.sun,H=COSMOS.H,F=COSMOS.flight.F;H.pos.copy(s.pos).add({x:s.R*1.25,y:s.R*.3,z:s.R*1.1});const to=s.pos.clone().sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(to.y);F.vel.set(0,0,0)});await W(2500);await shot('sunclose')}
   if(scen==='warp'){
     await ev(()=>COSMOS.flight.setWaypoint('mars'));await W(500);await shot('wp');
     await ev(()=>COSMOS.flight.startWarp());

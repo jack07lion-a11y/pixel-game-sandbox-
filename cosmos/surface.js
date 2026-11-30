@@ -13,15 +13,15 @@ export const atmOf=id=>ATM[id]||null;
 const vert=`#include <common>
 #include <logdepthbuf_pars_vertex>
 uniform vec3 uCenter;uniform mat3 uRot;uniform float uInvR;
-varying vec3 vP;varying vec3 vN;varying float vD;
-void main(){vec3 p=position;vP=uRot*vec3(p.x,0.,p.z)+uCenter;vN=normalize(vec3(p.x*uInvR,1.,p.z*uInvR));vD=length(p.xz);
+varying vec3 vP;varying vec3 vN;varying float vD;varying vec3 vW;
+void main(){vec3 p=position;vW=(modelMatrix*vec4(p,1.)).xyz;vP=uRot*vec3(p.x,0.,p.z)+uCenter;vN=normalize(vec3(p.x*uInvR,1.,p.z*uInvR));vD=length(p.xz);
  vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
 #include <logdepthbuf_vertex>
 }`;
 const frag=`#include <common>
 #include <logdepthbuf_pars_fragment>
-uniform vec3 uE1,uE2,uSun,uC1,uC2,uC3,uHaze;uniform float uA;uniform mat3 uNrm;uniform float uDay,uWater,uT;
-varying vec3 vP;varying vec3 vN;varying float vD;
+uniform vec3 uE1,uE2,uSun,uC1,uC2,uC3,uHaze;uniform float uA;uniform mat3 uNrm;uniform float uDay,uWater,uT;uniform vec3 uLP,uLD;uniform float uLI;
+varying vec3 vP;varying vec3 vN;varying float vD;varying vec3 vW;
 float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
 void main(){
@@ -37,6 +37,7 @@ void main(){
  vec3 n=normalize(uNrm*vN);float l=max(dot(n,uSun),0.);
  float lit=.05+.95*smoothstep(0.,.25,l)*uDay;
  vec3 o=col*(lit*(.55+.6*l)+.075);
+ if(uLI>.001){vec3 tl=vW-uLP;float dl=length(tl);vec3 dn=tl/dl;float cs=dot(dn,uLD);float sp=smoothstep(.62,.92,cs);float att=1./(1.+dl*dl*.00045);float ndl=max(dot(n,-dn),.12);o+=col*vec3(1.,.96,.88)*sp*att*ndl*uLI*2.2;}
  float fog=smoothstep(30000.,160000.,vD);o=mix(o,uHaze,fog*.9);
  gl_FragColor=vec4(o,uA*(1.-smoothstep(150000.,180000.,vD)));
 }`;
@@ -55,7 +56,7 @@ export function initSurface(scene,skyScene){
   sky=new THREE.Mesh(new THREE.SphereGeometry(1e5,24,16),smat);sky.renderOrder=-20;sky.frustumCulled=false;sky.visible=false;skyScene.add(sky);
   gmat=new THREE.ShaderMaterial({vertexShader:vert,fragmentShader:frag,transparent:true,depthWrite:true,
     uniforms:{uCenter:{value:new THREE.Vector3()},uRot:{value:new THREE.Matrix3()},uNrm:{value:new THREE.Matrix3()},uInvR:{value:0},uE1:{value:new THREE.Vector3(1,0,0)},uE2:{value:new THREE.Vector3(0,0,1)},uSun:{value:new THREE.Vector3(1,0,0)},
-      uC1:{value:new THREE.Color()},uC2:{value:new THREE.Color()},uC3:{value:new THREE.Color()},uHaze:{value:new THREE.Color(0,0,0)},uA:{value:0},uDay:{value:1},uWater:{value:0},uT:{value:0}}});
+      uC1:{value:new THREE.Color()},uC2:{value:new THREE.Color()},uC3:{value:new THREE.Color()},uHaze:{value:new THREE.Color(0,0,0)},uA:{value:0},uDay:{value:1},uWater:{value:0},uT:{value:0},uLP:{value:new THREE.Vector3()},uLD:{value:new THREE.Vector3(0,0,-1)},uLI:{value:0}}});
   ground=new THREE.Mesh(new THREE.BufferGeometry(),gmat);ground.renderOrder=-10;ground.frustumCulled=false;ground.visible=false;scene.add(ground)}
 // геометрияи кулоҳак: ҳалқаҳои геометрӣ аз RMIN то RMAX. Хамшавии сайёра: y=−r²/(R+√(R²−r²))
 function buildGround(Rm){const pos=[],idx=[];const k=Math.pow(RMAX/RMIN,1/(RINGS-1));
@@ -90,3 +91,5 @@ export function updateSurface(o,up,fwd,groundPos,camPos,spinQ,sunDir,altM,KH,wat
 export const hideSurface=()=>{if(ground)ground.visible=false;if(sky)sky.visible=false;gId=''};
 export const groundVisible=()=>ground&&ground.visible;
 export const dbgSky=()=>({v:sky.visible,uA:smat.uniforms.uA.value,z:smat.uniforms.uZen.value.toArray(),up:smat.uniforms.uUp.value.toArray(),sun:smat.uniforms.uSun.value.toArray(),gA:gmat.uniforms.uA.value});
+
+export const setLamp=(p,d,i)=>{if(!gmat)return;gmat.uniforms.uLP.value.copy(p);gmat.uniforms.uLD.value.copy(d);gmat.uniforms.uLI.value=i};

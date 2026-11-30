@@ -1,6 +1,7 @@
 // Ҷисмҳои коинот: маълумот + ранг/шакли low-poly (Disney-услуби)
 import * as THREE from 'three';
 import {noise,fbm,cl,ss,hx,mx,rng,makeCraters,craterAt,bands} from './noise.js';
+import {sunMaterial,regSun} from './sun.js';
 import {isLand,nearLand,DESERTS,MOUNTS} from './earthmap.js';
 
 export const D2R=Math.PI/180;
@@ -135,9 +136,7 @@ export function buildBody(id,dd){
     geo=lowPoly(sp.detail,colF,dispF,hashI(id)%97+3);
     if(dd&&dd.bilobe){const g2=lowPoly(sp.detail,colF,dispF,5),g1=geo;g1.scale(.62,.62,.58);g1.translate(-.5,0,0);g2.scale(.5,.5,.46);g2.translate(.58,0,0);geo=mergeGeo(g1,g2)}
   }
-  let mat;if(id==='sun'){mat=new THREE.MeshBasicMaterial({vertexColors:true});mat.onBeforeCompile=sh=>{sh.uniforms.uT=window.SUNU;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;uniform float uT;').replace('#include <opaque_fragment>','outgoingLight*=1.0+.2*sin(uT*.9+vP.x*14.+vP.y*11.)*sin(uT*.7+vP.z*13.-vP.x*9.);\n#include <opaque_fragment>')};mat.customProgramCacheKey=()=>'sunanim'}else mat=toon();
+  let mat;if(id==='sun'){mat=regSun(sunMaterial());geo=new THREE.IcosahedronGeometry(1,5)}else mat=toon();
   const mesh=new THREE.Mesh(geo,mat);grp.add(mesh);extra.mesh=mesh;
   let ol=null;if(id!=='sun'){ol=outline(geo);grp.add(ol)}
   return {group:grp,mesh,ol,extra};

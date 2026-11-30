@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {S,B,list,H,AY,keys,joy} from './state.js';
 import {V,loadVehicles,poseAstro,shipFx} from './vehicles.js';
-import {initSurface,updateSurface,hideSurface,atmOf} from './surface.js';
+import {initSurface,updateSurface,hideSurface,atmOf,setLamp} from './surface.js';
 import {L,U,fmt} from './i18n.js';
 import {musicSwell} from './audio.js';
 import {isLand} from './earthmap.js';
@@ -20,8 +20,11 @@ const _a=new V3(),_b=new V3(),_c=new V3(),_sp=new V3(),_ss=new V3(),_q=new Q(),_
 export const F={form:'ship',thr:0,vel:new V3(),q:new Q(),camQ:new Q(),roll:0,landed:null,hd:new V3(1,0,0),warp:null,wp:null,
   eva:{p:new V3(),v:new V3(),hd:new V3(0,0,-1),face:new V3(0,0,-1),ph:0,gnd:null,sp:0,lastYaw:0,vu:0},spin:new Map(),speedKms:0,dN:0,nearest:null,alt:0,brake:false,camR:6.5,shake:0,aim:0,msg:'',msgT:0,flash:0,fade:0};
 let loadStarted=false,loadErr=null;
-export function preload(){if(loadStarted)return;loadStarted=true;loadVehicles().then(()=>{heroScene.add(V.ship,V.astro);V.ship.visible=V.astro.visible=false;toast0()}).catch(e=>{loadErr=e;console.error(e)})}
+export function preload(){if(loadStarted)return;loadStarted=true;loadVehicles().then(()=>{heroScene.add(V.ship,V.astro);mkLamps();V.ship.visible=V.astro.visible=false;toast0()}).catch(e=>{loadErr=e;console.error(e)})}
 function toast0(){}
+let lampS,lampA;
+function mkLamps(){const mk=(parent,pos,tp)=>{const l=new THREE.SpotLight(0xfff2dc,0,0,.62,.55,1.6);l.position.copy(pos);const t=new THREE.Object3D();t.position.copy(tp);parent.add(l,t);l.target=t;l.visible=false;return l};
+  lampS=mk(V.ship,new V3(0,-.6,-7.2),new V3(0,-6,-40));lampA=mk(V.astro,new V3(0,1.35,-.35),new V3(0,.2,-12))}
 const toast=m=>{F.msg=m;F.msgT=3.2;const t=$('#toast');if(t){t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),3200)}};
 
 // ---------- ёрирасонҳо ----------
@@ -261,6 +264,10 @@ export function heroPass(camera){
     updateSurface(o,up,fwd,gp,cp,spinQ(o,new Q()),sd,Math.max(0,altM),KH,F.water);
     const A=atmOf(o.id),day=up.dot(sd);amb.intensity=A?.9+.6*cl(day+.2,0,1):.9;
   }else{hideSurface();amb.intensity=.9}
+  // фанарҳо: шаб (Офтоб дар зери уфуқ) → фанари киштӣ / кайҳоннавард
+  {let night=0;if(o&&altM<2e5){const up=new V3().copy(F.form==='eva'?e.p:H.pos).sub(o.pos).normalize();night=1-cl((up.dot(sd)+.12)/.2,0,1)}
+   const eva=F.form==='eva',on=night>.02,Ls=lampS,La=lampA;if(Ls){Ls.visible=on&&!eva;La.visible=on&&eva;Ls.intensity=night*5200;La.intensity=night*900;
+    if(on){const src=eva?V.astro:V.ship,lp=eva?La:Ls;src.updateMatrixWorld(true);const p=new V3().copy(lp.position).applyMatrix4(src.matrixWorld),d=new V3().subVectors(lp.target.getWorldPosition(new V3()),p).normalize();setLamp(p,d,night)}else setLamp(new V3(),new V3(0,0,-1),0)}}
   // хатҳои суръат
   updateLines(camera)}
 // ---------- хатҳои суръат ----------

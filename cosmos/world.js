@@ -9,6 +9,7 @@ import {COSMIC,COSMIC_REGIONS} from './cosmic.js';
 import {buildStar,buildBH,buildPulsar,buildNebula,buildCluster,buildGalaxy,buildQuasar,buildMilkyWay,buildCosmicWeb} from './cosmicbuild.js';
 import {LY,galToWorld,ecl} from './galaxy.js';
 const CB={star:buildStar,bh:buildBH,pulsar:buildPulsar,nebula:buildNebula,cluster:buildCluster,galaxy:buildGalaxy,quasar:buildQuasar};
+import {coronaMesh,tickSun} from './sun.js';
 import {buildBody,buildProbe,cloudMesh,glow,glowTex,rayTex,ringMesh,toon,lowPoly,dW,AU} from './bodies.js';
 import {fbm,mx,ss,rng} from './noise.js';
 import {S,B,list,AX,AY,D2R} from './state.js';
@@ -118,8 +119,8 @@ for(const o of list){const d=o.d;if(d.type==='region')continue;
     const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),lineMat(0xb8a8ff,.3));o.orbitLine=l;o.parent.anchor.add(l)}}
 // Офтоб: дурахш
 {const s=B.sun,R=s.R;s.sunSp=[];const mk=(c,op,sc)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op}));sp.scale.setScalar(R*sc);sp.userData.base=R*sc;s.body.add(sp);s.sunSp.push(sp);return sp};
-  mk(0xffb030,1,6.5);s.glow2=mk(0xff7a18,.55,12.5);
-  const rs=new THREE.Sprite(new THREE.SpriteMaterial({map:rayTex(14),color:0xffd070,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.5}));rs.scale.setScalar(R*4.8);rs.userData.base=R*4.8;s.body.add(rs);s.sunSp.push(rs);s.rays=rs}
+  mk(0xffe2a0,.55,4.2);s.glow2=mk(0xffa040,.28,13);
+  const cor=coronaMesh(R,7);s.body.add(cor);s.sunSp.push(cor);s.rays={material:{rotation:0}}}
 // ---------- камарбандҳо (ҳиссаҳои ҷудогона: нуқтаҳо барои дур, санг барои наздик) ----------
 const KG=[[2.50,.03],[2.82,.02],[2.95,.015],[3.27,.025]]; // холигиҳои Кирквуд (а.в., паҳно)
 const inGap=r=>{const x=r/AU;return KG.some(g=>Math.abs(x-g[0])<g[1])};
