@@ -10,12 +10,12 @@ const cyl=(r1,r2,h,seg,y,hex)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg,1
 const cone=(r,h,seg,y,hex)=>{const g=new THREE.ConeGeometry(r,h,seg,1);g.translate(0,y,0);return col(g.toNonIndexed(),hex)};
 const ico=(r,sx,sy,sz,x,y,z,hex,det=0)=>{const g=new THREE.IcosahedronGeometry(r,det);g.scale(sx,sy,sz);g.translate(x,y,z);return col(g.toNonIndexed(),hex)};
 const TYPES={
-  conifer:{geo:()=>mergeGeometries([cyl(.22,.3,1.6,5,.8,0x5a3a22),cone(2.4,3.4,6,3.1,0x1f4d2b),cone(1.9,3.0,6,5.1,0x25583a),cone(1.3,2.6,6,6.9,0x2c6844)]),max:700,R:250,h:[.8,1.7]},
-  broad:{geo:()=>mergeGeometries([cyl(.28,.4,3.2,5,1.6,0x6b4a2c),ico(2.3,1,.85,1,0,4.6,0,0x3f7d2f,1),ico(1.6,1,.9,1,1.2,5.6,.6,0x4f9139,0)]),max:700,R:240,h:[.8,1.5]},
-  palm:{geo:()=>mergeGeometries([cyl(.18,.28,7,5,3.5,0x8a6b45),...[0,1,2,3,4,5].map(i=>{const g=new THREE.ConeGeometry(.35,4,3);g.rotateZ(1.25);g.translate(2,0,0);g.rotateY(i*1.0472);g.translate(0,7,0);return col(g.toNonIndexed(),0x3d9a3a)})]),max:250,R:200,h:[.8,1.3]},
-  bush:{geo:()=>mergeGeometries([ico(.95,1,.72,1,0,.5,0,0x4d7a32,0),ico(.7,1,.7,1,.7,.35,.3,0x5b8a38,0)]),max:900,R:130,h:[.6,1.4]},
-  flower:{geo:()=>mergeGeometries([cyl(.02,.03,.5,3,.25,0x3d8a3a),ico(.14,1,.7,1,0,.55,0,0xffffff,0)]),max:1800,R:55,h:[.8,1.3]},
-  cactus:{geo:()=>mergeGeometries([cyl(.28,.34,3,6,1.5,0x4f8a4a),cyl(.14,.16,1,5,.6,0x4f8a4a).translate(.55,1.3,0),cyl(.14,.16,1,5,.6,0x4f8a4a).translate(-.5,1.9,0)]),max:200,R:160,h:[.7,1.3]}};
+  conifer:{geo:()=>mergeGeometries([cyl(.22,.3,1.6,4,.8,0x5a3a22),cone(2.3,4.2,5,3.5,0x1f4d2b),cone(1.5,3.4,5,6.4,0x2c6844)]),max:450,R:230,h:[.8,1.7]},
+  broad:{geo:()=>mergeGeometries([cyl(.28,.4,3.2,4,1.6,0x6b4a2c),ico(2.4,1,.85,1,0,4.8,0,0x3f7d2f,0),ico(1.5,1,.9,1,1.3,5.8,.6,0x4f9139,0)]),max:450,R:220,h:[.8,1.5]},
+  palm:{geo:()=>mergeGeometries([cyl(.18,.28,7,4,3.5,0x8a6b45),...[0,1,2,3,4].map(i=>{const g=new THREE.ConeGeometry(.35,4,3);g.rotateZ(1.25);g.translate(2,0,0);g.rotateY(i*1.2566);g.translate(0,7,0);return col(g.toNonIndexed(),0x3d9a3a)})]),max:150,R:180,h:[.8,1.3]},
+  bush:{geo:()=>mergeGeometries([ico(1.0,1,.72,1,0,.5,0,0x4d7a32,0)]),max:600,R:110,h:[.6,1.4]},
+  flower:{geo:()=>mergeGeometries([cone(.1,.5,3,.25,0x3d8a3a),(()=>{const g=new THREE.ConeGeometry(.16,.22,4);g.translate(0,.6,0);return col(g.toNonIndexed(),0xffffff)})()]),max:1200,R:45,h:[.8,1.3]},
+  cactus:{geo:()=>mergeGeometries([cyl(.28,.34,3,5,1.5,0x4f8a4a),cyl(.14,.16,1,4,.6,0x4f8a4a).translate(.55,1.3,0)]),max:120,R:150,h:[.7,1.3]}};
 let root,meshes={},ready=false,anc=null,lastL0=new V3(),dummy=new THREE.Object3D();
 export function initVeg(scene){root=new THREE.Group();root.visible=false;scene.add(root);
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.92,metalness:0});

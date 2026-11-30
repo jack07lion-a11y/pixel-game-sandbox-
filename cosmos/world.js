@@ -182,6 +182,8 @@ export function updateWorld(){for(const o of list)o.prevPos.copy(o.pos);trojRot.
 const FLOOR={bh:.003,pulsar:.003,quasar:.004,nebula:.006,cluster:.005,galaxy:.0035,exo:.0042,star:.0042,planet:.0042,dwarf:.0042,moon:.0042,hypo:.0042,asteroid:.0016,comet:.0016,probe:.0016};
 const _fw=new THREE.Vector3();
 export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
+  {const rc=Math.hypot(cp.x,cp.z);const br=belt.children[1],kr=kuiper.children[1];if(br){const d=Math.max(0,AU*2.15-rc,rc-AU*3.25,Math.abs(cp.y)-AU*.3);const v=d<AU*.6;if(br.visible!==v)br.visible=v}
+   if(kr){const d=Math.max(0,AU*30-rc,rc-AU*50,Math.abs(cp.y)-AU*4);const v=d<AU*10;if(kr.visible!==v)kr.visible=v}}
   _fw.set(0,0,-1).applyQuaternion(cam.quaternion);const th=Math.tan(cam.fov*Math.PI/360),halfAng=Math.atan(th*Math.sqrt(1+cam.aspect*cam.aspect))+.5;  // конуси дидан + ҳошияи 29° (пайдошавии ногаҳонӣ нест)
   for(const m of shells)m.visible=cp.distanceTo(m.userData.c)>m.userData.R*.8;if(HP){const v=cp.length()>HP[2]*.8;HP[0].visible=HP[1].visible=v} // k = пиксел бар радиан
   for(const o of list){const d=o.d,t=d.type;if(t==='region')continue;
@@ -193,7 +195,11 @@ export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
     let af=FLOOR[t]||.002;if(d.far&&t==='star')af=.0028;else if(t==='planet'||t==='dwarf'||t==='star'||t==='moon'||t==='hypo'||t==='exo'){af=Math.max(FLOOR[t]*Math.pow(Math.max(d.R*1000/6371,1e-3),.35),.0016)}
     const s=Math.max(1,af*dist/o.R);if(Math.abs(s-o.s)>1e-4*o.s){o.s=s;o.body.scale.setScalar(s);o.body.updateMatrixWorld(true)}
     if(o.id==='sun'){const cap=2e9/o.s;for(const sp of o.sunSp)sp.scale.setScalar(Math.min(sp.userData.base,cap))}
-    if(o.ol){const px=o.R*s/dist*k;const v=px>9;if(o.ol.visible!==v)o.ol.visible=v}}}
+    if(o.ol){const px=o.R*s/dist*k;const v=px>9;if(o.ol.visible!==v)o.ol.visible=v}
+    if(o.mesh&&o.mesh.geometry.attributes.color&&o.id!=='sun'&&(t==='planet'||t==='dwarf'||t==='moon'||t==='asteroid'||t==='hypo'||t==='comet')){ // LOD: аз дур шабакаи сабук
+      const g=o.mesh.geometry;if(o.hiGeo===undefined){o.hiGeo=g.attributes.position.count>1500?g:null;
+        if(o.hiGeo){const ca=g.attributes.color,n=ca.count;let r=0,gg=0,b=0;for(let i=0;i<n;i+=7){r+=ca.getX(i);gg+=ca.getY(i);b+=ca.getZ(i)}const m=Math.ceil(n/7),lo=new THREE.IcosahedronGeometry(1,n>9000?3:1),c=new Float32Array(lo.attributes.position.count*3);for(let i=0;i<c.length;i+=3){c[i]=r/m;c[i+1]=gg/m;c[i+2]=b/m}lo.setAttribute('color',new THREE.BufferAttribute(c,3));o.loGeo=lo}}
+      if(o.hiGeo){const px=o.R*s/dist*k,small=px<26;if(small!==!!o._small){o._small=small;o.mesh.geometry=small?o.loGeo:o.hiGeo;if(o.ol&&o.ol.visible)o.ol.geometry=o.mesh.geometry}}}}}
 
 // ---------- минтақаҳо: абрҳо, қабатҳо, дум ----------
 function gauss(r){return(r()+r()+r()-1.5)/.75}

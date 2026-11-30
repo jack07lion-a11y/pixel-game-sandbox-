@@ -38,16 +38,17 @@ export function loadEarth(){if(_p)return _p;const u=urls();
       let veg=0,sand=0,snow=0,wet=0;
       if(E.wat[i]){/* об */}
       else{
-        if(l>.62&&sat<.2){snow=1}                       // барф/ях
+        if(l>.6&&sat<.2){snow=1}                                   // барф/ях
         else{
-          const gr=g-r,warm=r-b;
-          if(gr>.015&&g>b)veg=Math.min(1,.35+gr*9+(l<.3?.25:0));                   // сабз
-          if(warm>.08&&r>=g){sand=Math.min(1,(warm-.05)*3.2)*(1-veg);veg*=(1-sand)}  // регзор/хушк
-          else if(l>.3&&veg<.3)sand=Math.max(sand,.25);
-          if(al>62&&snow<.5){veg*=.35;sand*=.5}           // тундра
-          if(l<.2&&veg>.5&&h<260&&al<45)wet=Math.min(1,(.2-l)*8)*Math.min(1,(260-h)/200); // ботлоқзор/ҷангали намнок
+          const warm=r-b;
+          if(warm>.07&&l>.38)sand=Math.min(1,(warm-.04)*3.4);        // регзор/хушк
+          else if(l>.5)sand=.5;
+          veg=Math.max(0,Math.min(1,(.52-l)*2.3))*(1-sand);          // торикӣ = растанӣ (тасвир ранги кабуд-хокистарӣ дорад)
+          if(al>66)veg*=Math.max(0,1-(al-66)/10);else if(al>56)veg*=.8;
+          veg*=1-Math.min(1,Math.max(0,(h-2600)/2200));
+          if(l<.215&&veg>.5&&h<180&&al<48&&E.rel[i]<260)wet=Math.min(1,(.215-l)*14)*Math.min(1,(180-h)/120);
         }
-        const sl=4900-al*70;if(h>sl)snow=Math.max(snow,Math.min(1,(h-sl)/600));
+        const sl=5200-al*55;if(h>sl)snow=Math.max(snow,Math.min(1,(h-sl)/600));
       }
       E.trait[0][i]=veg;E.trait[1][i]=sand;E.trait[2][i]=snow;E.trait[3][i]=wet}}
     // дарёҳо: ниқоб (канвас)

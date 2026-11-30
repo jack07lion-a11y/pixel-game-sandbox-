@@ -75,3 +75,13 @@
 - Санҷиш: `node tests/cosmos_fly.js land:moon|land:earth|warp|ship <outDir>` (сценарияҳо дар `tests/cosmos_fly_scen.js`; `DIST=1` — санҷиши dist).
 - Калидҳо: W/S газ, A/D гардиш, G баромадан/бозгашт, V телепорт, C ба нишона, Space ҷаҳиш, F — киштӣ/мушоҳида.
 - Минбаъд: садои мотор/телепорт, нишони роҳ дар харитаи хурд, тугмаи сабукии ҷаҳиш, санҷиш дар iPhone (fps, ?perf).
+
+## Марҳилаи 5: Замин (маълумоти воқеӣ) — `earthdata.js`, `earthglobe.js`, `surface.js`, `vegetation.js`, `satbodies.js`
+- Маълумот (cosmos/earth/): `color.jpg` (NASA Blue Marble 2048², аз three.js examples), `water.jpg` (маскаи об), `dem.jpg` (AWS Terrarium z4 → 2048×1024, баландии хушкӣ бо sqrt-квантизатсия), `clouds.png` (алфа-абрҳо), `rivers.json` (Natural Earth 50m, 462 хат, `top` = 100 дарёи дарозтарин). Берун аз Artifact: `COSMOS_ASSETS.earth`.
+- `earthdata.js`: бор шудан; релеф (макс−мин 5x5), хусусиятҳои замин [растанӣ, регзор, барф, ботлоқ] аз ранги тасвир (тасвир кабуд-хокистарӣ аст → торикӣ=растанӣ); `heightAt` (CPU) ҳамон формулаи шейдер: DEM + шуми ридж (OCT, як сарчашма барои JS/GLSL).
+- `surface.js`: шейдери замин барои Замин (баландӣ дар vertex shader, нормал аз dFdx, ранг аз хусусиятҳо + дарёҳо); осмон бо абрҳои воқеӣ (қабати 2800 м); `surfaceH(o,P,sq)` — баландии замин барои физика. `L0` — ибтидои координатаҳои маҳаллӣ (бозтаъсис бо >80 км).
+- `vegetation.js`: 6 навъи instanced (ёлка, баргпахн, нахл, бутта, гул, кактус), радиуси ~230 м, аз `traitAt`, бозсозӣ ҳангоми >70 м ҳаракат.
+- Радифҳо: `satbodies.js` (TLE 2026-11-29) + SGP4 (`lib/sat.js` — satellite.js), дар `place()` (`d.sat`). TLE кӯҳна мешавад (нав кунед: tle.ivanstanojevic.me/api/tle/<NORAD> бо curl).
+- Оптимизатсия: ҷисмҳои камарбанд пинҳон дар дурӣ; LOD барои сайёра/астероид (<26 px → шабакаи сабук); киштӣ 85k→36k секунҷа (meshopt simplify).
+- Санҷиш: `node tests/cosmos_fly.js ter:<lat>:<lon> <outDir>` (DIST=1 барои dist), `tests/cosmos_audit*.js`.
+- Ҳанӯз нест: харитаи ботлоқ дар Замин (ҳоло тахминӣ), шаҳр дар Замин (нақша: танҳо дар UI), фаслҳо, ҷозибаи дарё бо ҷорӣ воқеӣ, абрҳои 3D.
