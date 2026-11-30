@@ -1,5 +1,6 @@
 // Замин барои сайру гашт (қабати наздик бо дақиқии метр) ва осмони атмосфера. Дар саҳнаи hero кашида мешавад (1 воҳид = 1 метр)
 import * as THREE from 'three';
+import {E,detailGLSL,heightAt} from './earthdata.js';
 
 const RINGS=34,SEGS=72,RMIN=1.5,RMAX=180000;
 const GROUND={ // ранги заминҳо: [асосӣ, дуюм, сангрезаҳо]
@@ -50,7 +51,61 @@ void main(){vec3 d=normalize(vW);float h=dot(d,uUp);
  vec3 dusk=mix(vec3(1.,.45,.15),uHor,smoothstep(-.05,.3,sunH));c=mix(c,dusk*(.35+.65*smoothstep(-.1,.4,s)),(1.-smoothstep(.0,.3,sunH))*smoothstep(-.25,-.0,sunH)*.6);
  c*=mix(.03,1.,tw);gl_FragColor=vec4(c,uA*(0.35+.65*tw));}`;
 
+
+const EV=`#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform vec3 uCenter;uniform mat3 uRot;uniform vec3 uL0R;uniform sampler2D tDem,tRel,tWat;
+varying vec3 vPl;varying vec3 vW;varying float vD;
+${detailGLSL()}
+vec2 uvOf(vec3 pa){vec3 d=normalize(pa);return vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.1415927+.5);}
+void main(){vec3 p=position;vec3 vp=uRot*vec3(p.x,0.,p.z)+uCenter;vPl=vp;vec2 uv=uvOf(uL0R+vp);
+ float h=texture2D(tDem,uv).r,rel=texture2D(tRel,uv).r*3060.,wm=smoothstep(.4,.6,texture2D(tWat,uv).r);
+ h=mix(h,0.,wm*step(h,25.));float det=(detailN(vp)-.42)*(rel*.5+8.)*.9*(1.-wm);
+ p.y+=h+det;vD=length(position.xz);vec4 wp=modelMatrix*vec4(p,1.);vW=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;
+#include <logdepthbuf_vertex>
+}`;
+const EF=`#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform sampler2D tTr,tWat,tCol,tRiv,tRel;uniform vec3 uL0R,uSun,uUpH,uLP,uLD,uHaze,uE1,uE2;uniform float uA,uDay,uT,uLI;
+varying vec3 vPl;varying vec3 vW;varying float vD;
+vec2 uvOf(vec3 pa){vec3 d=normalize(pa);return vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.1415927+.5);}
+float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
+void main(){
+#include <logdepthbuf_fragment>
+ vec2 uv=uvOf(uL0R+vPl);vec4 tr=texture2D(tTr,uv);float wt=smoothstep(.4,.6,texture2D(tWat,uv).r);vec3 base=texture2D(tCol,uv).rgb;float rel=texture2D(tRel,uv).r*3060.;
+ vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,uUpH)<0.)n=-n;float slope=1.-clamp(dot(n,uUpH),0.,1.);
+ vec2 c=vec2(dot(vPl,uE1),dot(vPl,uE2));
+ float big=vn(c*.0009)*.6+vn(c*.006)*.4,mid=vn(c*.07),fine=vn(c*1.9),grit=hh(floor(c*16.));
+ float veg=tr.r,sand=tr.g,snow=tr.b,wet=tr.a;
+ vec3 soil=vec3(.38,.31,.21),grass=vec3(.30,.44,.15),forest=vec3(.12,.24,.09),sandC=vec3(.82,.69,.43),rock=vec3(.47,.43,.39),snowC=vec3(.95,.97,1.),tund=vec3(.44,.42,.31);
+ vec3 al=mix(soil,mix(grass,forest,smoothstep(.45,.9,veg)),smoothstep(.04,.4,veg));
+ al=mix(al,tund,smoothstep(.0,1.,snow*0.));
+ al=mix(al,sandC,clamp(sand*1.2,0.,1.));
+ float rk=clamp(slope*2.6+rel/3600.*.7-veg*.35,0.,1.);al=mix(al,rock,rk*(1.-sand*.6));
+ al=mix(al,vec3(.10,.16,.12),wet*.8);
+ al=mix(al,base*1.05,.28);
+ al*=.84+.2*mid+.1*(big-.5)+.08*(grit-.5)+.06*(fine-.5);
+ al=mix(al,snowC*(.9+.1*mid),clamp(snow,0.,1.));
+ // дарё
+ float rv=texture2D(tRiv,uv).r;float rm=rv+(vn(c*.0011)-.5)*.6+(vn(c*.006)-.5)*.18;float riv=smoothstep(.52,.62,rm)*step(.12,rv)*(1.-wt);
+ // об
+ float rp=vn(c*.9+vec2(uT*.5,uT*.3))*.6+vn(c*2.3-vec2(uT*.7,uT*.4))*.4;
+ vec3 wcol=mix(vec3(.04,.2,.45),vec3(.16,.5,.78),rp)+vec3(.6,.7,.8)*pow(smoothstep(.72,.95,vn(c*2.3-vec2(uT*.7,uT*.4))),3.)*.5;
+ vec3 rcol=mix(vec3(.10,.30,.42),vec3(.22,.5,.62),vn(c*.35+vec2(uT*1.2,0.)));
+ vec3 col=mix(al,rcol,riv);col=mix(col,wcol,wt);
+ float l=max(dot(n,uSun),0.);float lit=.05+.95*smoothstep(0.,.25,l)*uDay;
+ vec3 o=col*(lit*(.55+.6*l)+.075);
+ if(uLI>.001){vec3 tl=vW-uLP;float dl=length(tl);vec3 dn=tl/dl;float cs=dot(dn,uLD);float sp=smoothstep(.62,.92,cs);float att=1./(1.+dl*dl*.00045);float ndl=max(dot(n,-dn),.12);o+=col*vec3(1.,.96,.88)*sp*att*ndl*uLI*2.2;}
+ float fog=smoothstep(30000.,160000.,vD);o=mix(o,uHaze,fog*.9);
+ gl_FragColor=vec4(o,uA*(1.-smoothstep(150000.,180000.,vD)));}`;
+let gmatE=null;
+function earthMat(){if(gmatE||!E.ready)return gmatE;const u=gmat.uniforms;
+  gmatE=new THREE.ShaderMaterial({vertexShader:EV,fragmentShader:EF,transparent:true,depthWrite:true,extensions:{derivatives:true},
+    uniforms:Object.assign({},u,{tDem:{value:E.tex.dem},tRel:{value:E.tex.rel},tWat:{value:E.tex.wat},tTr:{value:E.tex.trait},tCol:{value:E.tex.col},tRiv:{value:E.tex.river},uL0R:{value:new THREE.Vector3()},uUpH:{value:new THREE.Vector3(0,1,0)}})});return gmatE}
 let ground,gmat,gRm=0,gId='',sky,smat;
+function setL0(o,groundPos,up,spinQ){const inv=spinQ.clone().invert();S0.o=o;S0.L0=_v.copy(groundPos).sub(o.pos).applyQuaternion(inv).multiplyScalar(1e6).clone();
+  const u=up.clone().applyQuaternion(inv);S0.E1.set(1,0,0).addScaledVector(u,-u.x).normalize();if(S0.E1.lengthSq()<.1)S0.E1.set(0,0,1);S0.E1.addScaledVector(u,-S0.E1.dot(u)).normalize();S0.E2.crossVectors(u,S0.E1).normalize();gmat.uniforms.uE1.value.copy(S0.E1);gmat.uniforms.uE2.value.copy(S0.E2)}
 export function initSurface(scene,skyScene){
   smat=new THREE.ShaderMaterial({vertexShader:skyV,fragmentShader:skyF,uniforms:{uUp:{value:new THREE.Vector3(0,1,0)},uSun:{value:new THREE.Vector3(1,0,0)},uZen:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uA:{value:0},uDay:{value:1}},side:THREE.BackSide,transparent:true,depthWrite:false,depthTest:false});
   sky=new THREE.Mesh(new THREE.SphereGeometry(1e5,24,16),smat);sky.renderOrder=-20;sky.frustumCulled=false;sky.visible=false;skyScene.add(sky);
@@ -72,9 +127,9 @@ export function updateSurface(o,up,fwd,groundPos,camPos,spinQ,sunDir,altM,KH,wat
   if(!o){ground.visible=false;sky.visible=false;return}
   const Rm=o.R*1e6;
   if(gId!==o.id){gId=o.id;gRm=Rm;ground.geometry.dispose();ground.geometry=buildGround(Rm);const pal=GROUND[o.id]||GROUND.default;gmat.uniforms.uC1.value.setHex(pal[0]);gmat.uniforms.uC2.value.setHex(pal[1]);gmat.uniforms.uC3.value.setHex(pal[2]);gmat.uniforms.uInvR.value=1/Rm;
-    // L0: ибтидои координатаҳо (дар чаҳорчӯбаи сайёра) ва асосҳои сатҳи тангенс
-    const inv=spinQ.clone().invert();S0.o=o;S0.L0=_v.copy(groundPos).sub(o.pos).applyQuaternion(inv).multiplyScalar(1e6).clone();
-    const u=up.clone().applyQuaternion(inv);S0.E1.set(1,0,0).addScaledVector(u,-u.x).normalize();if(S0.E1.lengthSq()<.1)S0.E1.set(0,0,1);S0.E1.addScaledVector(u,-S0.E1.dot(u)).normalize();S0.E2.crossVectors(u,S0.E1).normalize();gmat.uniforms.uE1.value.copy(S0.E1);gmat.uniforms.uE2.value.copy(S0.E2)}
+    setL0(o,groundPos,up,spinQ)}
+  {const inv0=spinQ.clone().invert(),cen=_v.copy(groundPos).sub(o.pos).applyQuaternion(inv0).multiplyScalar(1e6);if(S0.L0&&cen.distanceTo(S0.L0)>8e4)setL0(o,groundPos,up,spinQ)}
+  {const em=(o.id==='earth'&&E.ready)?earthMat():null,want=em||gmat;if(ground.material!==want)ground.material=want}
   // чаҳорчӯба: x=right, y=up, z=back
   const z=fwd.clone().negate(),x=new THREE.Vector3().crossVectors(up,z).normalize();z.crossVectors(x,up).normalize();
   _m.makeBasis(x,up,z);ground.quaternion.setFromRotationMatrix(_m);
@@ -83,6 +138,7 @@ export function updateSurface(o,up,fwd,groundPos,camPos,spinQ,sunDir,altM,KH,wat
   const inv=spinQ.clone().invert(),R3=new THREE.Matrix4().makeRotationFromQuaternion(inv.clone().multiply(ground.quaternion));gmat.uniforms.uRot.value.setFromMatrix4(R3);
   gmat.uniforms.uCenter.value.copy(_v.copy(groundPos).sub(o.pos).applyQuaternion(inv).multiplyScalar(1e6).sub(S0.L0));
   _m3.setFromMatrix4(_m.makeRotationFromQuaternion(ground.quaternion));gmat.uniforms.uNrm.value.copy(_m3);
+  if(gmatE){gmatE.uniforms.uL0R.value.copy(S0.L0);gmatE.uniforms.uUpH.value.copy(up)}
   gmat.uniforms.uWater.value=water?1:0;gmat.uniforms.uT.value=performance.now()/1000%1000;const sd=sunDir,sh=up.dot(sd);gmat.uniforms.uSun.value.copy(sd);gmat.uniforms.uDay.value=1;
   const A=atmOf(o.id),ab=altM;let fade=THREE.MathUtils.clamp((140000-ab)/80000,0,1);gmat.uniforms.uA.value=fade;ground.visible=fade>0.01;
   if(A){const f=THREE.MathUtils.clamp(1-ab/A.h,0,1),day=THREE.MathUtils.smoothstep(sh,-.15,.2);smat.uniforms.uZen.value.setRGB(A.c[0],A.c[1],A.c[2]);smat.uniforms.uHor.value.setRGB(A.hz[0],A.hz[1],A.hz[2]);smat.uniforms.uUp.value.copy(up);smat.uniforms.uSun.value.copy(sd);smat.uniforms.uA.value=Math.pow(f,.7)*(.15+.85*Math.max(day,.15))>.001?Math.pow(f,.6):0;sky.visible=f>.005;
@@ -93,3 +149,10 @@ export const groundVisible=()=>ground&&ground.visible;
 export const dbgSky=()=>({v:sky.visible,uA:smat.uniforms.uA.value,z:smat.uniforms.uZen.value.toArray(),up:smat.uniforms.uUp.value.toArray(),sun:smat.uniforms.uSun.value.toArray(),gA:gmat.uniforms.uA.value});
 
 export const setLamp=(p,d,i)=>{if(!gmat)return;gmat.uniforms.uLP.value.copy(p);gmat.uniforms.uLD.value.copy(d);gmat.uniforms.uLI.value=i};
+
+const _w=new THREE.Vector3(),_iq=new THREE.Quaternion();
+// баландии замин (метр) дар нуқтаи P (ҷаҳон) — ҳамон формулаи шейдер
+export function surfaceH(o,P,sq){if(o.id!=='earth'||!E.ready||!S0.L0||S0.o!==o)return 0;
+  _iq.copy(sq).invert();_w.copy(P).sub(o.pos).normalize().multiplyScalar(o.R*1e6).applyQuaternion(_iq);       // нуқтаи сатҳи баҳр дар чаҳорчӯбаи сайёра (м)
+  const d=_w.clone().normalize(),lat=Math.asin(Math.max(-1,Math.min(1,d.y)))*180/Math.PI,lon=Math.atan2(d.x,d.z)*180/Math.PI;
+  return heightAt(lat,lon,_w.x-S0.L0.x,_w.y-S0.L0.y,_w.z-S0.L0.z)}

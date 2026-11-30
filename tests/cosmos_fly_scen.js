@@ -1,12 +1,13 @@
 module.exports=async(pg,shot,ev,scen)=>{
   const W=ms=>pg.waitForTimeout(ms),F=()=>ev(()=>{const F=COSMOS.flight.F;return JSON.stringify({form:F.form,thr:+F.thr.toFixed(2),altKm:+(F.alt*1000).toFixed(3),near:F.nearest&&F.nearest.id,landed:F.landed&&F.landed.id,gnd:F.eva.gnd&&F.eva.gnd.id,kms:+F.speedKms.toFixed(3),warp:F.warp&&F.warp.ph,wp:F.wp})});
+  await pg.waitForFunction(()=>COSMOS.earth&&COSMOS.earth.ready,null,{timeout:90000}).catch(()=>console.log('EARTH NOT READY'));
   const FOC=scen.startsWith('sun')?'sun':'earth';await ev(f=>{COSMOS.focus(f,true)},FOC);await W(600);
   await ev(()=>COSMOS.setMode('fly'));await pg.waitForFunction(()=>document.querySelector('#spv'));await W(5000);
   await shot('s0');
   const parts=scen.startsWith('land:')?scen.slice(5).split(':'):['moon'],BODY=parts[0],LL=parts.length>2?[+parts[1],+parts[2]]:null;
   if(scen==='land'||scen.startsWith('land:')){ // ба Моҳ нишастан
     await ev(([b,ll])=>{window.__LL=ll;window.__B=b;COSMOS.flight.setWaypoint(b)},[BODY,LL]);
-    await ev(()=>{const B=COSMOS.B,H=COSMOS.H,m=B[window.__B];const sd=COSMOS.B.sun.pos.clone().sub(m.pos).normalize();H.pos.copy(m.pos).addScaledVector(sd,m.R*1.6);if(window.__LL){const [la,lo]=window.__LL.map(x=>x*Math.PI/180),v=H.pos.clone().set(Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)).multiplyScalar(1.6);H.pos.copy(m.spinG.localToWorld(v))}{const to=m.pos.clone().sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(to.y)}COSMOS.flight.F.thr=.8;COSMOS.flight.F.vel.set(0,0,0)});
+    await ev(()=>{const B=COSMOS.B,H=COSMOS.H,m=B[window.__B];const sd=COSMOS.B.sun.pos.clone().sub(m.pos).normalize();H.pos.copy(m.pos).addScaledVector(sd,m.R*1.6);if(window.__LL){const [la,lo]=window.__LL.map(x=>x*Math.PI/180),v=H.pos.clone().set(Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)).multiplyScalar(1.0006);H.pos.copy(m.spinG.localToWorld(v))}{const to=m.pos.clone().sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(to.y)}COSMOS.flight.F.thr=.8;COSMOS.flight.F.vel.set(0,0,0)});
     for(let i=0;i<24;i++){await W(1500);const f=await F();console.log(f,await ev(()=>{const m=COSMOS.B[window.__B],H=COSMOS.H,F=COSMOS.flight.F;return 'altM='+((H.pos.distanceTo(m.pos)-m.R)*1e6).toFixed(2)+' R='+m.R+' velM/s='+(F.vel.length()*1e6).toFixed(2)}));if(f.includes('"landed":"'+BODY+'"'))break}
     await W(1500);console.log('sky',JSON.stringify(await ev(()=>COSMOS.flight.dbgSky())));await shot('landed');if(process.env.SKYDBG){await ev(()=>{const s=COSMOS.flight.skyScene.children[0];s.material.fragmentShader='void main(){gl_FragColor=vec4(1.,0.,0.,1.);}';s.material.needsUpdate=true});await W(800);await shot('skydbg')}
     console.log('geo',await ev(()=>document.querySelector('#geo').textContent+' | utc '+new Date(COSMOS.S.t*1000+Date.now()).toISOString()));console.log('pre-eva',await F());await ev(()=>COSMOS.flight.toggleEva());for(let i=0;i<4;i++){await W(700);console.log('eva',await F(),await ev(()=>{const F=COSMOS.flight.F,m=COSMOS.B[window.__B];return 'dEva(km)='+(F.eva.p.distanceTo(m.pos)-m.R).toFixed(4)+' dShip='+(COSMOS.H.pos.distanceTo(m.pos)-m.R).toFixed(4)+' vu='+F.eva.vu+' grounded='+F.eva.grounded}))}await shot('eva0');
@@ -17,6 +18,9 @@ module.exports=async(pg,shot,ev,scen)=>{
     console.log('perf',await ev(()=>JSON.stringify({js:COSMOS.PERF.js,cpu:COSMOS.PERF.cpu,calls:COSMOS.PERF.calls,tri:COSMOS.PERF.tris})));
   }
   if(scen==='sun'){await ev(()=>{const s=COSMOS.B.sun,H=COSMOS.H,F=COSMOS.flight.F;H.pos.copy(s.pos).add({x:s.R*1.25,y:s.R*.3,z:s.R*1.1});const to=s.pos.clone().sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(to.y);F.vel.set(0,0,0)});await W(2500);await shot('sunclose')}
+  if(scen.startsWith('ter:')){const [la,lo]=scen.slice(4).split(':').map(Number);await ev(([la,lo])=>{const m=COSMOS.B.earth,H=COSMOS.H;COSMOS.flight.setWaypoint('earth');const a=la*Math.PI/180,b=lo*Math.PI/180,v=H.pos.clone().set(Math.cos(a)*Math.sin(b),Math.sin(a),Math.cos(a)*Math.cos(b)).multiplyScalar(1.0006);H.pos.copy(m.spinG.localToWorld(v));const to=m.pos.clone().sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(to.y);COSMOS.flight.F.vel.set(0,0,0);COSMOS.flight.F.thr=.8},[la,lo]);
+    for(let i=0;i<20;i++){await W(1500);const f=await F();if(f.includes('"landed":"earth"'))break}
+    await W(1200);await ev(()=>COSMOS.flight.toggleEva());await W(1800);await ev(()=>{COSMOS.H.pitch=.12});await W(500);await shot('ter_'+la+'_'+lo);console.log('geo',await ev(()=>document.querySelector('#geo').textContent))}
   if(scen.startsWith('to:')){const T=scen.slice(3);await ev(id=>COSMOS.flight.setWaypoint(id),T);await ev(()=>COSMOS.flight.startWarp());
     for(let i=0;i<22;i++){await W(1000);const f=await F();if(i%4===3)console.log(f);if(f.includes('"warp":null'))break}
     await W(2500);await shot('arr');

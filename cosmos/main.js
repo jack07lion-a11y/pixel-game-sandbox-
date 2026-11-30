@@ -7,6 +7,8 @@ import {initUI,updateLabels,pick,applyLang} from './ui.js';
 import {PERF,initPerf,perfTick} from './perf.js';
 import {tickSun} from './sun.js';
 import {sfxArm} from './sfx.js';
+import {loadEarth,E as E_} from './earthdata.js';
+import {applyEarthGlobe} from './earthglobe.js';
 import {setLang,getLang} from './i18n.js';
 import {armMusic,cycleMusic,musicLevel,musicTick,musicBase} from './audio.js';
 
@@ -25,7 +27,7 @@ scene.add(camera);initUI(camera);armMusic();cam.initHUD();sfxArm();
  const pl=(c,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
  pl(new THREE.Color(1,.95,.85).multiplyScalar(14),6,8,5,7,7);pl(new THREE.Color(.35,.5,1).multiplyScalar(2.2),-8,2,-4,9,9);pl(new THREE.Color(.8,.5,.4).multiplyScalar(1.2),0,-9,3,12,6);pl(new THREE.Color(.5,.6,.9).multiplyScalar(1),0,9,-7,12,6);
  cam.heroScene.environment=pm.fromScene(es,.03).texture;cam.heroScene.environmentIntensity=.55;pm.dispose()}
-setTimeout(()=>cam.preload(),1500);
+setTimeout(()=>cam.preload(),1500);setTimeout(()=>loadEarth().then(()=>applyEarthGlobe(B.earth)),900);
 const snd=$('#snd'),icon=()=>{snd.textContent=['🔇','🔈','🔉','🔊'][musicLevel()]};icon();snd.onclick=()=>{cycleMusic();icon()};
 cam.initInput(cv,(x,y,dbl)=>{const o=pick(x,y);
   if(o){if(dbl&&S.focus===o.id)cam.zoom(.4);else cam.focus(o.id)}
@@ -49,7 +51,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=per
   fpsA+=dt;fpsN++;if(fpsA>1){try{const lg={tg:'tg-TJ',uz:'uz-UZ',ru:'ru-RU'}[getLang()]||'ru-RU';$('#date').textContent=new Date(EPOCH_MS+S.t*1000).toLocaleString(lg,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){}fps=fpsN/fpsA;fpsA=0;fpsN=0;$('#fps').textContent=Math.round(fps)+' fps'+(showPerf?` · js ${PERF.js.toFixed(1)}ms · cpu ${PERF.cpu.toFixed(1)}ms · ${PERF.calls} calls · ${(PERF.tris/1000)|0}k tri · ×${PERF.pr.toFixed(2)}`:'')}
   requestAnimationFrame(frame)}
 function peri(id){const d=B[id].d;S.t=d.hyp?(.5-d.ph/6.2832)*d.vp:-d.ph*d.vp/6.2832;updateWorld();updateWorld();cam.focus(id,true)}
-window.COSMOS={keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
+window.COSMOS={earth:E_,keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
 requestAnimationFrame(frame);
 
 // офлайн: як бор фуроварда мешавад (танҳо нусхаи ҷамъшуда дар http/https)

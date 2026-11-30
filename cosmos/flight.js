@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import {S,B,list,H,AY,keys,joy} from './state.js';
 import {V,loadVehicles,poseAstro,shipFx} from './vehicles.js';
-import {initSurface,updateSurface,hideSurface,atmOf,setLamp} from './surface.js';
+import {initSurface,updateSurface,hideSurface,atmOf,setLamp,surfaceH} from './surface.js';
 import {L,U,fmt} from './i18n.js';
 import {musicSwell,musicGate} from './audio.js';
 import {sfxCharge,sfxJump,sfxArrive} from './sfx.js';
 import {isLand} from './earthmap.js';
+import {E,isWater} from './earthdata.js';
 import {EPOCH_MS} from './world.js';
 
 export const HERO_SCALE=1e-6,KH=1/HERO_SCALE,M=1e-6;   // 1 метр = 1e-6 воҳид (воҳид = 1000 км)
@@ -49,7 +50,7 @@ const OCN=[['Уқёнуси Атлантик|Atlantika okeani|Атлантиче
 const CNT=[['Африқо|Afrika|Африка',-18,52,-35,37],['Аврупо|Yevropa|Европа',-10,40,36,70],['Осиё|Osiyo|Азия',26,180,-10,78],['Амрикои Шимолӣ|Shimoliy Amerika|Северная Америка',-170,-50,7,83],['Амрикои Ҷанубӣ|Janubiy Amerika|Южная Америка',-82,-34,-56,13],['Австралия|Avstraliya|Австралия',112,154,-45,-10],['Антарктида|Antarktida|Антарктида',-180,180,-90,-60]];
 const inB=(r,lo,la)=>{const [,a,b,c,d]=r;return la>=c&&la<=d&&(a<=b?lo>=a&&lo<=b:(lo>=a||lo<=b))};
 export function geoAt(o,P,sq){const v=new V3().copy(P).sub(o.pos).applyQuaternion(sq.clone().invert()).normalize();const lat=Math.asin(cl(v.y,-1,1))*180/Math.PI,lon=Math.atan2(v.x,v.z)*180/Math.PI;let land=true,place='';
-  if(o.id==='earth'){land=!!isLand(lat,lon);const T=land?[REG,CNT]:[OCN];for(const tb of T){const r=tb.find(r=>inB(r,lon,lat));if(r){place=r[0];break}}}
+  if(o.id==='earth'){land=E.ready?!isWater(lat,lon):!!isLand(lat,lon);const T=land?[REG,CNT]:[OCN];for(const tb of T){const r=tb.find(r=>inB(r,lon,lat));if(r){place=r[0];break}}}
   return{lat,lon,land,place}}
 export function localHours(o,P,sq,sd){const ax=new V3(0,1,0).applyQuaternion(sq),up=new V3().copy(P).sub(o.pos).normalize(),m=up.clone().addScaledVector(ax,-up.dot(ax)),se=sd.clone().addScaledVector(ax,-sd.dot(ax));if(m.lengthSq()<1e-9||se.lengthSq()<1e-9)return 12;m.normalize();se.normalize();
   const ang=Math.atan2(new V3().crossVectors(m,se).dot(ax),m.dot(se));return(((12-ang/(2*Math.PI)*24)%24)+24)%24}
@@ -77,7 +78,7 @@ export function toggleEva(){if(!V.ready){toast(L(UIX.loading));return}
     if(F.landed){const o=F.landed,up=upAt(o,H.pos),hd=F.hd.clone().addScaledVector(up,-F.hd.dot(up)).normalize(),right=_b.crossVectors(hd,up).normalize();
       e.p.copy(o.pos).addScaledVector(up,o.R+0).addScaledVector(_c.copy(H.pos).sub(o.pos).normalize(),0);
       // ҷои нишаст: паҳлуи киштӣ
-      e.p.copy(H.pos).addScaledVector(right,5.5*M);const rel=_c.copy(e.p).sub(o.pos);e.p.copy(o.pos).addScaledVector(rel.normalize(),o.R);e.gnd=o;e.hd.copy(hd);e.face.copy(hd)}
+      e.p.copy(H.pos).addScaledVector(right,5.5*M);const rel=_c.copy(e.p).sub(o.pos);e.p.copy(o.pos).addScaledVector(rel.normalize(),o.R+F.geoH*M);e.gnd=o;e.hd.copy(hd);e.face.copy(hd)}
     else{const fq=F.q,nb=F.nearest&&F.dN<F.nearest.R*4?F.nearest:null,upv=nb?upAt(nb,H.pos):AY.clone(),right=new V3(1,0,0).applyQuaternion(fq),fw=new V3(0,0,-1).applyQuaternion(fq);right.addScaledVector(upv,-right.dot(upv)).normalize();e.p.copy(H.pos).addScaledVector(right,6*M).addScaledVector(upv,3*M);e.gnd=null;e.hd.copy(fw).addScaledVector(upv,-fw.dot(upv));if(e.hd.lengthSq()<.01)e.hd.copy(right);e.hd.normalize();e.face.copy(e.hd)}
     e.v.set(0,0,0);e.vu=0;e.ph=0;e.grounded=!!e.gnd;e.lastYaw=H.yaw;H.pitch=.28;F.form='eva';toast(L(UIX.evaOut));
     // ҳолати киштӣ: истода
@@ -110,7 +111,7 @@ export function update(dt,camera,hooks){
     moveWith(fb,H.pos,rot&&fb===F.landed,dq);if(F.form==='eva')moveWith(fb,F.eva.p,rot&&fb===F.eva.gnd,dq);
     if(rot){F.hd.applyQuaternion(dq);F.eva.hd.applyQuaternion(dq);F.eva.face.applyQuaternion(dq)}}
   const [best,bd]=nearestSolid(F.form==='eva'?F.eva.p:H.pos);F.nearest=best;F.dN=Math.max(bd,0);H.nearest=best;H.dN=F.dN;
-  F.geo=null;F.water=false;if(best&&landable(best)&&bd<2e-1){const pp=F.form==='eva'?F.eva.p:H.pos,sq=spinQ(best,new Q());const g=geoAt(best,pp,sq);F.geo=g;F.water=best.id==='earth'&&!g.land&&bd<.02;F.geoQ=sq;F.geoO=best}
+  F.geo=null;F.water=false;F.geoH=F.geoH||0;if(best&&landable(best)&&bd<2e-1){const pp=F.form==='eva'?F.eva.p:H.pos,sq=spinQ(best,new Q());const g=geoAt(best,pp,sq);F.geo=g;F.geoH=surfaceH(best,pp,sq);F.water=best.id==='earth'&&!g.land&&bd<.02;F.geoQ=sq;F.geoO=best}else F.geoH=0;
   if(F.form==='ship')shipUpdate(dt,camera,hooks,best,bd);else evaUpdate(dt,camera,hooks,best,bd);
   if(F.msgT>0)F.msgT-=dt;
 }
@@ -124,14 +125,14 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
   if(F.aim&&F.wp&&!land){const o=B[F.wp],to=_a.copy(o.pos).sub(H.pos).normalize(),ty=Math.atan2(-to.x,-to.z),tp=Math.asin(cl(to.y,-1,1));let dy=ty-H.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const k=1-Math.exp(-dt*3.2);H.yaw+=dy*k;H.pitch+=(tp-H.pitch)*k;if(Math.abs(dy)<.004&&Math.abs(tp-H.pitch)<.004)F.aim=0}
   if(steerX||steerY)F.aim=0;
   // ---- суръат ----
-  const alt=best?Math.max(bd-2*M,1.2*M):1e30;F.alt=alt;
+  const gH=(F.geoO===best?F.geoH:0)*M,alt=best?Math.max(bd-gH-2*M,1.2*M):1e30;F.alt=alt;
   let want=vKms(F.thr)/1000;const cap=Math.min(.9*alt,C_U);F.brake=want>cap*1.02&&best;want=Math.min(want,cap);
   if(W&&W.ph==='charge'||land)want=0;
   if(land){ // нишастааст: гардиш бо болои сатҳ
     const o=land,up=upAt(o,H.pos);F.hd.addScaledVector(up,-F.hd.dot(up));if(F.hd.lengthSq()<1e-6)F.hd.set(1,0,0);F.hd.normalize();
     if(steerX)F.hd.applyAxisAngle(up,-steerX*dt*.9);
     const right=_b.crossVectors(F.hd,up).normalize(),tt=performance.now()/1000,bob=F.water?(.35*Math.sin(tt*1.3)+.15*Math.sin(tt*2.3))*M:0;
-    H.pos.copy(o.pos).addScaledVector(up,o.R+(F.water?1.1:2)*M+bob);basis(right,up,_a.copy(F.hd).negate(),_q);
+    H.pos.copy(o.pos).addScaledVector(up,o.R+(o===F.geoO?F.geoH*M:0)+(F.water?1.1:2)*M+bob);basis(right,up,_a.copy(F.hd).negate(),_q);
     if(F.water)_q.multiply(_q2.setFromEuler(_e.set(Math.sin(tt*1.1)*.035,0,Math.sin(tt*.9+1)*.05,'XYZ')));
     F.q.slerp(_q,1-Math.exp(-dt*3));F.vel.set(0,0,0);F.roll=0;F.autoland=false;
     // парвози аз нав: тросс аз 6%
@@ -147,7 +148,7 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
     const sp=F.vel.length(),hard=Math.max(3*alt,.5*M);if(sp>hard&&best&&!(W&&W.ph==='arrive'))F.vel.multiplyScalar(hard/sp);
     advance(F.vel,dt);
     // бархӯрд/нишаст
-    for(const o of list){if(!solid(o)||o.d.type==='probe')continue;const dv=_b.copy(H.pos).sub(o.pos),l=dv.length(),m=o.R+2*M;if(l<m){
+    for(const o of list){if(!solid(o)||o.d.type==='probe')continue;const dv=_b.copy(H.pos).sub(o.pos),l=dv.length(),m=o.R+2*M+(o===F.geoO?F.geoH*M:0);if(l<m){
       if(landable(o)){F.landed=o;F.hd.copy(f2).addScaledVector(dv.normalize(),-f2.dot(dv)).normalize();if(F.hd.lengthSq()<.1)F.hd.set(1,0,0);F.vel.set(0,0,0);F.thr=0;toast(L(UIX.landed)+' · '+L(o.d.n));realTime();const nr=new V3();spinQ(o,new Q());F.spin.delete(o.id);F.spin.set(o.id,{q:spinQ(o,new Q())});
         H.pos.copy(o.pos).addScaledVector(dv.length()?dv:_c.set(0,1,0),m)}
       else{H.pos.copy(o.pos).addScaledVector(dv.normalize(),m);F.vel.multiplyScalar(.5);if(!F.warnT||performance.now()-F.warnT>4000){F.warnT=performance.now();toast(L(UIX.noLand))}}}}
@@ -207,7 +208,7 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
   const mv=new V3().addScaledVector(e.hd,mz).addScaledVector(right,mx);const ml=Math.min(1,mv.length());if(mv.lengthSq()>1e-6)mv.normalize();
   let speedMS=0;
   if(o){ // замин: вазн + қадам
-    const g=gOf(o);let alt=P.distanceTo(o.pos)-o.R;
+    const g=gOf(o),gh=(o===F.geoO?F.geoH:0)*M;let alt=P.distanceTo(o.pos)-o.R-gh;
     const water=F.water&&o.id==='earth',tt=performance.now()/1000,floor=water?-.55*M+Math.sin(tt*1.4)*.05*M:0;e.water=water;
     const run=!water&&(keys.Shift||ml>.88),sp=(water?1.4:run?5.2:2.1)*ml;e.sp=sp;
     // ҳаракати уфуқӣ
@@ -215,7 +216,7 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
     // амудӣ
     if(keys[' ']&&e.grounded&&!water)jump();
     e.vu-=g*M*dt;alt+=e.vu*dt;if(alt<=floor){alt=floor;if(e.vu<0)e.vu=0;e.grounded=true}else e.grounded=alt<floor+.02*M;
-    _a.copy(P).sub(o.pos).normalize();P.copy(o.pos).addScaledVector(_a,o.R+alt);speedMS=sp;
+    _a.copy(P).sub(o.pos).normalize();P.copy(o.pos).addScaledVector(_a,o.R+gh+alt);speedMS=sp;
     if(mv.lengthSq()>1e-6)e.face.lerp(mv,1-Math.exp(-dt*9)).normalize();
   }else{ // бе вазнӣ: аз китфи рокет-чанта
     const boost=keys.Shift?9:1,tgt=_a.set(0,0,0).addScaledVector(mv,ml).addScaledVector(up,my).multiplyScalar(6*boost*M);
@@ -225,7 +226,7 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
     P.addScaledVector(e.v,dt);speedMS=e.v.length()/M;e.sp=Math.min(speedMS,3);
     if(mv.lengthSq()>1e-6)e.face.lerp(mv,1-Math.exp(-dt*5)).normalize();else e.face.lerp(e.hd,1-Math.exp(-dt*2)).normalize();
     // барои сайёраҳо: бархӯрд ва «нишастан»
-    if(best&&solid(best)){const dv=_b.copy(P).sub(best.pos),l=dv.length();if(l<=best.R+.05*M){if(landable(best)){e.gnd=best;F.spin.set(best.id,{q:spinQ(best,new Q())});e.vu=0;e.v.set(0,0,0);e.grounded=true;toast(L(UIX.footDown)+' · '+L(best.d.n))}else{P.copy(best.pos).addScaledVector(dv.normalize(),best.R+.05*M);e.v.set(0,0,0)}}}
+    if(best&&solid(best)){const dv=_b.copy(P).sub(best.pos),l=dv.length();if(l<=best.R+(best===F.geoO?F.geoH*M:0)+.05*M){if(landable(best)){e.gnd=best;F.spin.set(best.id,{q:spinQ(best,new Q())});e.vu=0;e.v.set(0,0,0);e.grounded=true;toast(L(UIX.footDown)+' · '+L(best.d.n))}else{P.copy(best.pos).addScaledVector(dv.normalize(),best.R+.05*M);e.v.set(0,0,0)}}}
   }
   // гардиши кайҳоннавард (рӯй ба самти ҳаракат)
   const fc=e.face.clone().addScaledVector(up,-e.face.dot(up));if(fc.lengthSq()<1e-8)fc.copy(e.hd);fc.normalize();
@@ -242,7 +243,7 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
   const cp=Math.cos(pitch),sp=Math.sin(pitch);
   _a.copy(P).addScaledVector(up,1.5*M).addScaledVector(e.hd,-cp*R*M).addScaledVector(up,sp*R*M);
   if(o){ // зери замин нарав
-    const rel=_b.copy(_a).sub(o.pos);const l=rel.length();if(l<o.R+.4*M)_a.copy(o.pos).addScaledVector(rel.normalize(),o.R+.4*M)}
+    const rel=_b.copy(_a).sub(o.pos);const l=rel.length();const gh2=(o===F.geoO?F.geoH:0)*M;if(l<o.R+gh2+.4*M)_a.copy(o.pos).addScaledVector(rel.normalize(),o.R+gh2+.4*M)}
   camera.position.copy(_a);camera.up.copy(up);camera.lookAt(_c.copy(P).addScaledVector(up,1.2*M));
   F.speedKms=speedMS/1000;F.alt=o?P.distanceTo(o.pos)-o.R:(best?bd:1e30);
   if(F.landed){const su=upAt(F.landed,H.pos).clone();F.hd.addScaledVector(su,-F.hd.dot(su)).normalize();basis(new V3().crossVectors(F.hd,su).normalize(),su,F.hd.clone().negate(),F.q)}
@@ -319,7 +320,7 @@ export function hud(camera){
   {const b=document.getElementById('brk');b.style.display=F.brake&&!eva?'block':'none';if(F.brake&&!eva)set('brk','⛔ '+L(UIX.brake))}
   // ҷойгиршавӣ: арз/тӯл, макон, вақти маҳаллӣ (аз Офтоб дар осмон)
   {const g=F.geo,o2=F.geoO;let txt='';if(g&&o2){const pp=eva?F.eva.p:H.pos,sd=new V3().copy(B.sun.pos).sub(o2.pos).normalize();let hh=localHours(o2,pp,F.geoQ,sd);if(o2.id==='earth'){const d=new Date(EPOCH_MS+S.t*1000);hh=(((d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600+g.lon/15)%24)+24)%24}const hm=Math.floor(hh)+':'+String(Math.floor((hh%1)*60)).padStart(2,'0');
-    txt=(g.water||(o2.id==='earth'&&!g.land)?'🌊 ':'📍 ')+fmt(Math.abs(g.lat),1)+'°'+(g.lat>=0?'N':'S')+' '+fmt(Math.abs(g.lon),1)+'°'+(g.lon>=0?'E':'W')+(g.place?' · '+L(g.place):'')+' · 🕒 '+hm;}
+    txt=(g.water||(o2.id==='earth'&&!g.land)?'🌊 ':'📍 ')+fmt(Math.abs(g.lat),1)+'°'+(g.lat>=0?'N':'S')+' '+fmt(Math.abs(g.lon),1)+'°'+(g.lon>=0?'E':'W')+(g.place?' · '+L(g.place):'')+(o2.id==='earth'&&!g.water&&g.land?' · ⛰ '+fmt(Math.max(0,F.geoH),0)+' м':'')+' · 🕒 '+hm;}
    set('geo',txt);document.getElementById('geo').style.display=txt?'block':'none'}
   // тугмаҳо
   const dEva=F.eva.p.distanceTo(H.pos)/M,landedOrSlow=F.form==='ship'&&canExit()&&F.speedKms<5;
