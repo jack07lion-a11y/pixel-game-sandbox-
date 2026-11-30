@@ -9,7 +9,7 @@ const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();
 export const MAXD=1e23;
 import * as flight from './flight.js';
-export {heroScene,heroCam,KH,HERO_SCALE} from './flight.js';
+export {heroScene,skyScene,heroCam,KH,HERO_SCALE} from './flight.js';
 export {keys,joy} from './state.js';
 export const LV=[1];
 export const focusDistFor=o=>{const t=o.d.type;if(o.id==='sun')return o.R*9;if(o.d.fk)return o.R*o.d.fk;if(t==='region')return o.d.dist;

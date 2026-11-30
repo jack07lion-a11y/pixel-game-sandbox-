@@ -1,5 +1,5 @@
 // Коинот: як бор фуроварда мешавад, баъд офлайн кор мекунад. VERSION ҳангоми build иваз мешавад.
-const VERSION='b4f8fa5bd2',CACHE='cosmos-'+VERSION,FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./models/ship.glb','./models/astronaut.glb'];
+const VERSION='2458e6f8ca',CACHE='cosmos-'+VERSION,FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./models/ship.glb','./models/astronaut.glb'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('cosmos-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 async function range(hit,req){const rg=/bytes=(\d*)-(\d*)/.exec(req.headers.get('range')||'');const buf=await hit.arrayBuffer(),n=buf.byteLength;if(!rg)return hit;

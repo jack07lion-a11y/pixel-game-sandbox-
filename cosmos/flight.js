@@ -9,7 +9,7 @@ export const HERO_SCALE=1e-6,KH=1/HERO_SCALE,M=1e-6;   // 1 метр = 1e-6 во
 export const C_U=299.792458;                             // суръати рӯшноӣ дар воҳид/сония (299 792,458 км/с)
 export const heroScene=new THREE.Scene(),heroCam=new THREE.PerspectiveCamera(50,1,.05,3e5);heroScene.add(heroCam);
 const amb=new THREE.AmbientLight(0x9a98d8,.9),heroSun=new THREE.DirectionalLight(0xfff0d0,3.0);heroScene.add(amb,heroSun,heroSun.target);
-initSurface(heroScene);
+export const skyScene=new THREE.Scene();initSurface(heroScene,skyScene);
 const $=s=>document.querySelector(s);
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const V3=THREE.Vector3,Q=THREE.Quaternion;
@@ -291,3 +291,4 @@ export function hud(camera){
     const k=Math.max(Math.abs(dx)/.9,Math.abs(dy)/.82)||1;px=((dx/k)*.5+.5)*wd;py=(-(dy/k)*.5+.5)*hg;ang=Math.atan2(-dy,dx)*180/Math.PI}
   w.style.display='block';w.classList.toggle('edge',edge);w.style.transform=`translate(${px|0}px,${py|0}px)`;wpEl.arr.style.transform=`rotate(${ang}deg)`;
   const nm=L(o.d.n);set('wpn',nm);set('wpd',fmtD(dd))}
+export {dbgSky} from './surface.js';
