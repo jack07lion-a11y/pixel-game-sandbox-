@@ -41,7 +41,7 @@ const solid=o=>!(o.d.type==='region'||o.d.nonsolid||!o.anchor.visible);
 export const gOf=o=>{const g=o.d.f&&o.d.f.grav;return g>0?g:8.39e-7*o.R*1e6};   // м/с²
 const focusDist=o=>{const t=o.d.type;if(o.id==='sun')return o.R*9;if(o.d.fk)return o.R*o.d.fk;if(t==='region')return o.d.dist;return Math.max((o.ringR||o.R)*3.4,o.R*4.2)};
 // кашиши атмосфера: суръати иҷозатдода (км/с) аз баландӣ. Аз 5×h оғоз мешавад (суст шудани тадриҷӣ), дар h = 7,5 км/с (суръати мадорӣ)
-export const atmCapKms=(hm,A)=>{const x=hm/A.h;return x<1?.012+7.5*Math.pow(x,1.3):x<5?7.5*Math.pow(x,2.2):1e9};
+export const atmCapKms=(hm,A)=>{const x=hm/A.h;return x<1?.06+7.5*Math.pow(x,1.3):x<5?7.5*Math.pow(x,2.2):1e9};
 export const vKms=thr=>thr<.003?0:Math.pow(10,-3+thr*(Math.log10(299792.458)+3));
 function spinQ(o,out){o.spinG.matrixWorld.decompose(_sp,out,_ss);return out}
 function frameDelta(o){ // гардиши сайёра дар ин кадр (кватернион)
