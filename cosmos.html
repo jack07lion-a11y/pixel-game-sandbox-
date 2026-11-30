@@ -72,6 +72,7 @@ body[data-form=eva] #thrw{display:none!important}
 #splash .fb{position:absolute;left:50%;top:44%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,190,90,.7);animation:spin 2.4s linear infinite;display:none}
 #splash .fb:after{content:'';position:absolute;left:50%;top:-6px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#ffcf4a;box-shadow:0 0 14px #ffcf4a}
 @keyframes spl{0%,100%{opacity:.55}50%{opacity:1}}@keyframes spin{to{transform:rotate(360deg)}}
+#hl{position:fixed;left:0;top:0;width:54px;height:54px;border-radius:50%;border:2px solid #ffcf4a;box-shadow:0 0 18px #ffcf4a,inset 0 0 12px rgba(255,207,74,.5);pointer-events:none;display:none;z-index:3;will-change:transform}
 #reticle{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:3;will-change:transform}
 #reticle i{position:absolute;width:22%;height:22%;min-width:14px;min-height:14px;border:3px solid #ff2a4a;filter:drop-shadow(0 0 6px #ff2a4a)}
 #reticle i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}#reticle i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}#reticle i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}#reticle i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
@@ -111,6 +112,7 @@ catch(e){cv.style.display='none';sp.querySelector('.fb').style.display='block'}}
 <div id="thrw"><div id="thr"><div id="thrb"></div></div><b id="thrv">0</b><button id="thrcut" class="tb" style="padding:5px 10px">⏹</button></div>
 <div id="acts"><button id="bJump" class="tb"></button><button id="bAim" class="tb"></button><button id="bWarp" class="tb"></button><button id="bEva" class="tb"></button><button id="wpx" class="tb" style="display:none">✕ ◎</button></div>
 <canvas id="streak"></canvas><div id="reticle"><i></i><i></i><i></i><i></i></div>
+<div id="hl"></div>
 <div id="wp"><div class="arr">➤</div><div class="dia"></div><b id="wpn"></b><span id="wpd"></span></div>
 <div id="chg"><i></i><span>⚡</span></div><div id="flash"></div><div id="fade"></div>
 <div id="joy"><div id="joyk"></div></div>

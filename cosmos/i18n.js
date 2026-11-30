@@ -51,6 +51,7 @@ export const UI={
   uLy:'сол-рӯшноӣ|yorug\'lik yili|св. лет',uMLy:'млн сол-рӯшноӣ|mln yorug\'lik yili|млн св. лет',uBLy:'млрд сол-рӯшноӣ|mlrd yorug\'lik yili|млрд св. лет',uAu:'а.в.|AU|а.е.',uLs:'L☉|L☉|L☉',uRs:'R☉|R☉|R☉',uMs:'M☉|M☉|M☉',
   tm0:'воқеӣ|real vaqt|реальное',tm1:'1 дақ/с|1 daq/s|1 мин/с',tm2:'1 соат/с|1 soat/s|1 ч/с',tm3:'1 рӯз/с|1 kun/s|1 сут/с',tm4:'1 ҳафта/с|1 hafta/s|1 нед/с',tm5:'1 моҳ/с|1 oy/s|1 мес/с',tm6:'1 сол/с|1 yil/s|1 год/с',tmP:'таваққуф|to\'xtatilgan|пауза',
   bWarp:'Телепорт|Teleport|Телепорт',
+  fLoc:'Ҷойгоҳ|Joylashuvi|Расположение',locSolar:'Системаи офтобӣ · Бозуи Орион · галактикаи Роҳи Шир|Quyosh tizimi · Orion yelkani · Somon yo\'li galaktikasi|Солнечная система · рукав Ориона · галактика Млечный Путь',
   unk:'—|—|—'
 };
 export const U=k=>L(UI[k]);

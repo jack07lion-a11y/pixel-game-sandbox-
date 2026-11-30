@@ -8,6 +8,8 @@ import {PERF,initPerf,perfTick} from './perf.js';
 import {tickSun} from './sun.js';
 import {sfxArm} from './sfx.js';
 import {loadEarth,E as E_} from './earthdata.js';
+import {initSky,pickSky,virtualStar,SK} from './skystars.js';
+import {pickRegion} from './pickx.js';
 import {applyEarthGlobe} from './earthglobe.js';
 import {setLang,getLang} from './i18n.js';
 import {armMusic,cycleMusic,musicLevel,musicTick,musicBase} from './audio.js';
@@ -31,9 +33,10 @@ setTimeout(()=>cam.preload(),1500);setTimeout(()=>loadEarth().then(()=>applyEart
 const snd=$('#snd'),icon=()=>{snd.textContent=['🔇','🔈','🔉','🔊'][musicLevel()]};icon();snd.onclick=()=>{cycleMusic();icon()};
 cam.initInput(cv,(x,y,dbl)=>{const o=pick(x,y);
   if(o){if(dbl&&S.focus===o.id)cam.zoom(.4);else cam.focus(o.id)}
+  else if(S.mode==='look'&&!dbl&&(()=>{const r=pickRegion(x,y,camera),s=pickSky(x,y,camera);if(s&&(!r||s.d<=r.d)){cam.select(virtualStar(s.i));return true}if(r){cam.select(B[r.id]);return true}return false})()){}
   else if(dbl){S.pan.set(0,0,0)}else{S.cardOpen=false;$('#card').classList.remove('open');$('#info').style.display=''}});
 const farList=list.filter(o=>o.far&&!o.parent),lastFarCam=new THREE.Vector3();let farDirty=true;
-updateWorld();S.tgt.copy(B.sun.pos);cam.focus('sun',true);S.dist=S.distGoal=2.4e6*1.15*Math.max(1,.9/(innerWidth/innerHeight));S.pitch=.75;
+initSky(farScene,sky);updateWorld();S.tgt.copy(B.sun.pos);cam.focus('sun',true);S.dist=S.distGoal=2.4e6*1.15*Math.max(1,.9/(innerWidth/innerHeight));S.pitch=.75;
 let last=performance.now(),fpsA=0,fpsN=0,fps=60;
 const showPerf=/[?&]perf/.test(location.search);if(showPerf)$('#fps').style.opacity=1;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=performance.now();
@@ -51,7 +54,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=per
   fpsA+=dt;fpsN++;if(fpsA>1){try{const lg={tg:'tg-TJ',uz:'uz-UZ',ru:'ru-RU'}[getLang()]||'ru-RU';$('#date').textContent=new Date(EPOCH_MS+S.t*1000).toLocaleString(lg,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){}fps=fpsN/fpsA;fpsA=0;fpsN=0;$('#fps').textContent=Math.round(fps)+' fps'+(showPerf?` · js ${PERF.js.toFixed(1)}ms · cpu ${PERF.cpu.toFixed(1)}ms · ${PERF.calls} calls · ${(PERF.tris/1000)|0}k tri · ×${PERF.pr.toFixed(2)}`:'')}
   requestAnimationFrame(frame)}
 function peri(id){const d=B[id].d;S.t=d.hyp?(.5-d.ph/6.2832)*d.vp:-d.ph*d.vp/6.2832;updateWorld();updateWorld();cam.focus(id,true)}
-window.COSMOS={trojRot,orbitLines,earth:E_,keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
+window.COSMOS={SK,trojRot,orbitLines,earth:E_,keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
 requestAnimationFrame(frame);
 requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>window.__splashDone&&window.__splashDone(),400)));
 

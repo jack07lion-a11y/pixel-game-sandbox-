@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {S,B,list,H} from './state.js';
 import {L,U,UI,fmt,getLang,setLang,LANG_LIST,personL} from './i18n.js';
 import * as cam from './camera.js';
+import {regionObjs} from './pickx.js';
 
 const $=s=>document.querySelector(s);
 const tmpV=new THREE.Vector3(),labels={};
@@ -19,6 +20,7 @@ export function initUI(c){camera=c;
   $('#info').onclick=()=>{S.cardOpen=!S.cardOpen;showCard()};
   cam.hooks.changed=o=>{refreshCard();buildMenu();markLabels();S.cardOpen=false;showCard()};
   cam.hooks.arrive=o=>{announce(o);if(S.noCard){S.noCard=false;return}const id=o.id;setTimeout(()=>{if(S.focus===id&&S.mode==='look'&&!S.tw){S.cardOpen=true;showCard()}},700)};
+  cam.hooks.selected=o=>{refreshCard();S.cardOpen=true;showCard()};
   cam.hooks.mode=m=>{$('#hint').textContent=L(m==='fly'?UI.hintFly:UI.hint);syncUI();refreshCard();showCard()};
   cam.hooks.near=(o,d)=>{if(d<o.R*2.5&&annLast!==o.id)announce(o);else if(d>o.R*14&&annLast===o.id)annLast=''};
   applyLang()}
@@ -47,7 +49,7 @@ export function updateLabels(){if((frameN++&1)&&!S.tw&&S.mode==='look')return;co
     if(vis){const px=(tmpV.x*.5+.5)*w,py=(-tmpV.y*.5+.5)*h,lw=o.lbW+4,lh=22;for(const r of placed)if(Math.abs(r[0]-px)<(r[2]+lw)/2&&Math.abs(r[1]-py)<(r[3]+lh)/2){vis=o.id===S.focus;break}
       if(vis){placed.push([px,py,lw,lh]);el.style.transform=`translate(${px|0}px,${py|0}px) translate(-50%,-100%)`}}
     if(o._v!==vis){o._v=vis;el.style.display=vis?'':'none'}}
-  updateAnn()}
+  updateAnn();updateHL()}
 function fmtDist(km){return km>=1e6?fmt(km/1e6,1)+' '+U('uMkm'):fmt(km,km<10?2:0)+' '+U('uKm')}
 function fmtSpeed(kms){return kms>=299792?fmt(kms/299792,1)+' c':fmt(kms,kms<10?1:0)+' '+U('uKm')+'/s'}
 // ---- номи пайдошаванда ----
@@ -64,7 +66,7 @@ export function pick(x,y){let best=null,bs=1e9;const w=innerWidth,h=innerHeight,
   return best}
 // ---- корт ва меню ----
 const fv=(k,v)=>`<div class="row"><span>${L(UI[k])}</span><b>${v}</b></div>`;
-export function refreshCard(){const o=B[S.focus],d=o.d,f=d.f||{},isMoon=d.type==='moon'||(d.type==='probe'&&d.parent);
+export function refreshCard(){const o=B[S.cardId]||B[S.focus],d=o.d,f=d.f||{},isMoon=d.type==='moon'||(d.type==='probe'&&d.parent);
   const T=d.inter?'tInter':{star:'tStar',planet:'tPlanet',dwarf:'tDwarf',moon:'tMoon',asteroid:'tAst',comet:'tComet',probe:'tProbe',region:'tRegion',hypo:'tHypo',nebula:'tNeb',cluster:'tCluster',galaxy:'tGalaxy',bh:'tBH',pulsar:'tPulsar',quasar:'tQuasar',exo:'tExo'}[d.type];let rows='';
   const LYF=ly=>ly>=1e9?fmt(ly/1e9,1)+' '+U('uBLy'):ly>=1e6?fmt(ly/1e6,ly>=1e7?0:1)+' '+U('uMLy'):fmt(ly,ly<100?1:0)+' '+U('uLy');
   const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
@@ -87,9 +89,10 @@ export function refreshCard(){const o=B[S.focus],d=o.d,f=d.f||{},isMoon=d.type==
   if(f.mission)rows+=fv('fMission',f.mission);
   if(f.tilt!=null&&!isMoon)rows+=fv('fTilt',fmt(f.tilt,1)+'°');
   if(d.type!=='moon'&&o.children.length&&f.moons==null)rows+=fv('fMoons',fmt(o.children.length));
+  if(d.type==='region')rows+=fv('fLoc',U('locSolar'));
   const txt=L(d.d||UI.unk).split('{n}').join(L(d.n)).split('{p}').join(o.parent?L(o.parent.d.n):'');
-  $('#card').innerHTML=`<button class="x" id="cardX" aria-label="close">✕</button><div class="grab"></div><div class="chip">${L(UI[T]||UI.tPlanet)}</div><h2>${L(d.n)}</h2><p>${txt}</p><div class="rows">${rows}</div><button id="goBtn" class="big">${S.mode==='fly'?'⚡ '+U('bWarp'):'🚀 '+U('go')}</button><small>${L(UI.scaleNote)}</small>`;
-  $('#goBtn').onclick=()=>{if(S.mode==='fly')cam.startWarp();else cam.setMode('fly')};$('.grab').onclick=()=>{S.cardOpen=false;showCard()};$('#cardX').onclick=()=>{S.cardOpen=false;showCard()}}
+  $('#card').innerHTML=`<button class="x" id="cardX" aria-label="close">✕</button><div class="grab"></div><div class="chip">${L(UI[T]||UI.tPlanet)}</div><h2>${L(d.n)}</h2><p>${txt}</p><div class="rows">${rows}</div>${(o.virtual||d.type==='region')?'':`<button id="goBtn" class="big">${S.mode==='fly'?'⚡ '+U('bWarp'):'🚀 '+U('go')}</button>`}<small>${L(UI.scaleNote)}</small>`;
+  if($('#goBtn'))$('#goBtn').onclick=()=>{if(S.mode==='fly')cam.startWarp();else cam.setMode('fly')};$('.grab').onclick=()=>{S.cardOpen=false;showCard()};$('#cardX').onclick=()=>{S.cardOpen=false;showCard()}}
 function showCard(){const c=$('#card');c.classList.toggle('open',S.cardOpen&&S.mode!=='fly');$('#info').style.display=(S.cardOpen||S.mode==='fly')?'none':''}
 export function buildMenu(){const dr=$('#list');let h='';
   const btn=(o,ind)=>`<button class="it ${o.id===S.focus?'on':''}" data-id="${o.id}" style="padding-left:${14+ind*16}px">${L(o.d.n)}</button>`;
@@ -105,3 +108,15 @@ export function syncUI(){$('#fly').classList.toggle('on',S.mode==='fly');$('#fly
 export function applyLang(){$('#t1').textContent=L(UI.title);$('#t2').textContent=L(UI.sub);$('#menuBtn').textContent='☰ '+L(UI.menu);$('#ov').textContent='🌌 '+L(UI.system);
   $('#hint').textContent=L(S.mode==='fly'?UI.hintFly:UI.hint);refreshCard();buildMenu();syncUI();markLabels();showCard();
   for(const o of list){const el=labels[o.id];el.textContent=L(o.d.n);o.lbW=Math.min(200,el.textContent.length*7+18)}}
+
+// ---- нишондиҳии интихоб: ҳалқаи милмил (ситора) / набзи минтақа (бе парвоз) ----
+let hlEl=null,hlBase=new Map();
+export function updateHL(){const h=S.hl;if(!hlEl)hlEl=document.getElementById('hl');if(!hlEl)return;const now=performance.now()/1000;
+  if(!h||now-h.t0>4.5){if(hlEl.style.display!=='none')hlEl.style.display='none';if(h&&!h.done){h.done=true;restoreHL(h.id)}return}
+  const u=now-h.t0,pulse=.5+.5*Math.sin(u*9);
+  if(h.dir){const v=tmpV.copy(h.dir).applyQuaternion(camera.quaternion.clone().invert());if(v.z<0){const th=Math.tan(camera.fov*Math.PI/360),sx=(v.x/-v.z)/(th*camera.aspect),sy=(v.y/-v.z)/th;hlEl.style.display='block';hlEl.style.transform=`translate(${((sx*.5+.5)*innerWidth)|0}px,${((-sy*.5+.5)*innerHeight)|0}px) translate(-50%,-50%) scale(${.8+.5*pulse})`;hlEl.style.opacity=String(1-u/4.5)}else hlEl.style.display='none'}
+  else{hlEl.style.display='none';
+    if(!h.objs)h.objs=regionObjs(h.id);for(const o of h.objs){const m=o.material;if(!m)continue;if(!hlBase.has(m))hlBase.set(m,{o:m.opacity,s:m.size,c:m.color?m.color.clone():null});const b=hlBase.get(m);
+      if(o.isPoints){m.size=(b.s||1.5)*(1.4+1.2*pulse);m.opacity=Math.min(1,(b.o||.7)+.35*pulse);if(m.color)m.color.copy(b.c).lerp(new THREE.Color(1,1,1),.6*pulse)}
+      else{m.opacity=Math.min(1,(b.o||.08)+.35*pulse);if(m.color)m.color.copy(b.c).lerp(new THREE.Color(1,1,1),.5*pulse)}}}}
+function restoreHL(id){for(const [m,b] of hlBase){if(b.s!=null&&m.size!=null)m.size=b.s;m.opacity=b.o;if(b.c&&m.color)m.color.copy(b.c)}hlBase.clear()}

@@ -36,11 +36,7 @@ export const sky=new THREE.Group();
 {const g=lowPoly(5,d=>{const n=fbm(d.x*1.6+2,d.y*1.6,d.z*1.6,4),m=ss(.55,.8,n),n2=ss(.6,.85,fbm(d.x*2.4+9,d.y*2.4,d.z*2.4,3));
     let c=mx([.002,.002,.006],[.01,.009,.022],ss(.3,.8,n));return mx(c,[.01,.014,.03],n2*.5*m)},null,7);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,depthWrite:false,depthTest:false}));m.scale.setScalar(5000);m.renderOrder=-10;sky.add(m);
-  const r=rng(42),N=3000,pos=new Float32Array(N*3),col=new Float32Array(N*3);
-  for(let i=0;i<N;i++){const z=r()*2-1,t=r()*6.2832,q=Math.sqrt(1-z*z),R=4000;pos.set([q*Math.cos(t)*R,z*R,q*Math.sin(t)*R],i*3);
-    const k=.55+r()*.45,h=r(),c=h<.15?[1,.82,.6]:h<.3?[.7,.82,1]:[1,1,1];col.set([c[0]*k,c[1]*k,c[2]*k],i*3)}
-  const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.BufferAttribute(pos,3));g2.setAttribute('color',new THREE.BufferAttribute(col,3));
-  const p=new THREE.Points(g2,new THREE.PointsMaterial({size:2.2,sizeAttenuation:false,vertexColors:true,depthWrite:false,depthTest:false}));p.renderOrder=-9;sky.add(p);farScene.add(sky)}
+  farScene.add(sky)}
 
 // ---------- маълумоти ҷисмҳо ----------
 const hh=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0)%628/100};
@@ -152,10 +148,11 @@ export const trojRot=new THREE.Group();
 export const kuiper=new THREE.Group();scene.add(kuiper);
 kuiper.add(ringPoints(20000,AU*30,AU*50,AU*8,21,0x8fb0d8,1.1));
 kuiper.add(rocks(1500,22,(rr,p)=>{const a=rr()*6.2832,r=AU*(30+rr()*20),y=(rr()-.5)*AU*4*rr();p.set(Math.cos(a)*r,y,Math.sin(a)*r)},300,2500,[.9,.95,1.1]));
+belt.children.forEach(c=>c.userData.region='mainbelt');kuiper.children.forEach(c=>c.userData.region='kuiper');
 {const rr=rng(33),N=7000,pos=new Float32Array(N*3);for(let i=0;i<N;i++){const z=rr()*2-1,t=rr()*6.2832,q=Math.sqrt(1-z*z),R=AU*(5000+rr()*45000);pos.set([q*Math.cos(t)*R,z*R,q*Math.sin(t)*R],i*3)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const oortP=new THREE.Points(g,new THREE.PointsMaterial({size:2.4,sizeAttenuation:false,color:0xaad8ff,transparent:true,opacity:.75,depthWrite:false}));scene.add(oortP);window.__oortP=oortP}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const oortP=new THREE.Points(g,new THREE.PointsMaterial({size:2.4,sizeAttenuation:false,color:0xaad8ff,transparent:true,opacity:.75,depthWrite:false}));scene.add(oortP);oortP.userData.region='oort';window.__oortP=oortP}
 {const hp=new THREE.Group(),mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(1,3),new THREE.MeshBasicMaterial({color:0x6aa8ff,wireframe:true,transparent:true,opacity:.09,depthWrite:false}));
-  const Rh=AU*120;mesh.scale.set(Rh,Rh*.82,Rh*1.05);mesh.position.z=-Rh*.1;hp.add(mesh);const fr=glow(0x5f9bff,1,2.0,.9);fr.scale.copy(mesh.scale);fr.position.copy(mesh.position);hp.add(fr);scene.add(hp);HP=[mesh,fr,Rh]}
+  const Rh=AU*120;mesh.scale.set(Rh,Rh*.82,Rh*1.05);mesh.position.z=-Rh*.1;hp.add(mesh);const fr=glow(0x5f9bff,1,2.0,.9);fr.scale.copy(mesh.scale);fr.position.copy(mesh.position);hp.add(fr);scene.add(hp);HP=[mesh,fr,Rh];mesh.userData.region='heliopause'}
 
 // ---------- думи кометаҳо ----------
 const tailMat=c=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{c:{value:new THREE.Color(c)}},
@@ -228,7 +225,7 @@ function orbitCloud(c,seed){const rr=rng(seed),pos=new Float32Array(c.n*3);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));return new THREE.Points(g,new THREE.PointsMaterial({size:c.sz||1.2,sizeAttenuation:false,color:c.col,transparent:true,opacity:.85,depthWrite:false}))}
 export const regionVis=new THREE.Group();scene.add(regionVis);
 const shells=[];const shellReg=(m,R,c)=>{m.userData.R=R;m.userData.c=c||new THREE.Vector3();shells.push(m)};
-{let k=100;for(const o of list){const d=o.d;if(d.type!=='region')continue;
+{let k=100;for(const o of list){const d=o.d;if(d.type!=='region')continue;const nv0=regionVis.children.length;
   if(d.stream){const P=B[d.stream].d,pts=ellPts(P),rr=rng(k++),n=4000,pos=new Float32Array(n*3);let best=1e30,bp=null;
     for(const q of pts){const dd=Math.abs(q.length()-AU);if(dd<best){best=dd;bp=q}}
     for(let i=0;i<n;i++){const q=pts[(rr()*pts.length)|0],j=AU*.04;pos.set([q.x+(rr()-.5)*j,q.y+(rr()-.5)*j,q.z+(rr()-.5)*j],i*3)}
@@ -239,7 +236,8 @@ const shells=[];const shellReg=(m,R,c)=>{m.userData.R=R;m.userData.c=c||new THRE
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));regionVis.add(new THREE.Points(g,new THREE.PointsMaterial({size:1.6,sizeAttenuation:false,color:0x9fd0ff,transparent:true,opacity:.7,depthWrite:false})))}
   if(d.disc){const m=new THREE.Mesh(new THREE.RingGeometry(AU*d.disc.r0,AU*d.disc.r1,96),new THREE.MeshBasicMaterial({color:d.disc.col,transparent:true,opacity:d.disc.op,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;regionVis.add(m)}
   if(d.shell){const R=AU*d.shell.r,m=new THREE.Mesh(new THREE.IcosahedronGeometry(1,3),new THREE.MeshBasicMaterial({color:d.shell.col,wireframe:true,transparent:true,opacity:.08,depthWrite:false}));m.scale.set(R*d.shell.sc[0],R*d.shell.sc[1],R*d.shell.sc[2]);regionVis.add(m);shellReg(m,R)}
-  if(d.tail){const m=new THREE.Mesh(new THREE.ConeGeometry(1,1,24,1,true),new THREE.MeshBasicMaterial({color:0x6aa8ff,wireframe:true,transparent:true,opacity:.1,depthWrite:false}));m.rotation.x=-Math.PI/2;m.scale.set(AU*110,AU*340,AU*110);m.position.z=-AU*200;regionVis.add(m);shellReg(m,AU*90,m.position.clone())}}}
+  if(d.tail){const m=new THREE.Mesh(new THREE.ConeGeometry(1,1,24,1,true),new THREE.MeshBasicMaterial({color:0x6aa8ff,wireframe:true,transparent:true,opacity:.1,depthWrite:false}));m.rotation.x=-Math.PI/2;m.scale.set(AU*110,AU*340,AU*110);m.position.z=-AU*200;regionVis.add(m);shellReg(m,AU*90,m.position.clone())}
+  for(let q=nv0;q<regionVis.children.length;q++)regionVis.children[q].userData.region=o.id}}
 // ---------- Роҳи Шир, торҳои кайҳонӣ, қабатҳои азим ----------
 export const mw=buildMilkyWay();cosmicRoot.add(mw);
 {const web=buildCosmicWeb();cosmicRoot.add(web);window.__web=web;

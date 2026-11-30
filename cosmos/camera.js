@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {S,B,list,H,AY,keys,joy} from './state.js';
 import {scene,placeNow} from './world.js';
 
-export const hooks={arrive:()=>{},near:()=>{},changed:()=>{},mode:()=>{}};
+export const hooks={selected:()=>{},arrive:()=>{},near:()=>{},changed:()=>{},mode:()=>{}};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();
@@ -18,7 +18,8 @@ export const focusDistFor=o=>{const t=o.d.type;if(o.id==='sun')return o.R*9;if(o
 export const minDistFor=o=>o.d.type==='region'?1e5:o.R*1.08+1e-6;
 
 // ---------- фокус ва парвози камера ----------
-export function focus(id,instant){S.prev=null;const o=B[id];if(!o)return;
+export function select(o){S.prev=null;S.cardId=o.id;S.hl={id:o.id,t0:performance.now()/1000,dir:o.dir||null};hooks.selected(o)}
+export function focus(id,instant){S.prev=null;S.cardId=null;S.hl=null;const o=B[id];if(!o)return;
   if(S.mode==='fly'){flight.setWaypoint(id);S.focus=id;hooks.changed(o);return}
   if(o.hidden)placeNow(o);
   const eff=tmp.copy(S.tgt).add(S.pan),dist1=focusDistFor(o);S.focus=id;S.auto=o.d.type!=='region'&&id!=='sun';S.vyaw=S.vpitch=0;
