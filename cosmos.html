@@ -64,6 +64,14 @@ body[data-form=eva] #thrw{display:none!important}
 #wp .arr{position:absolute;left:-10px;top:-10px;width:20px;height:20px;display:none;color:#ff3a64;font-size:20px;line-height:20px;text-align:center;filter:drop-shadow(0 0 6px #ff3a64)}
 #wp.edge .arr{display:block}#wp.edge .dia{transform:rotate(45deg) scale(.7)}
 @keyframes wpb{0%,100%{opacity:1}50%{opacity:.3}}@keyframes wpp{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+#splash{position:fixed;inset:0;z-index:40;background:#03020a;transition:opacity .9s ease;display:block}
+#splash.out{opacity:0;pointer-events:none}
+#splash canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#splash .t{position:absolute;left:0;right:0;bottom:calc(14% + env(safe-area-inset-bottom,0px));text-align:center;font:900 18px/1.2 ui-rounded,system-ui,sans-serif;letter-spacing:.28em;color:#fff;text-shadow:0 0 18px rgba(255,190,90,.7);animation:spl 2.2s ease-in-out infinite}
+#splash .t small{display:block;margin-top:10px;font:700 11px system-ui;letter-spacing:.2em;color:#b9acdf;opacity:.85}
+#splash .fb{position:absolute;left:50%;top:44%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,190,90,.7);animation:spin 2.4s linear infinite;display:none}
+#splash .fb:after{content:'';position:absolute;left:50%;top:-6px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#ffcf4a;box-shadow:0 0 14px #ffcf4a}
+@keyframes spl{0%,100%{opacity:.55}50%{opacity:1}}@keyframes spin{to{transform:rotate(360deg)}}
 #reticle{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:3;will-change:transform}
 #reticle i{position:absolute;width:22%;height:22%;min-width:14px;min-height:14px;border:3px solid #ff2a4a;filter:drop-shadow(0 0 6px #ff2a4a)}
 #reticle i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}#reticle i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}#reticle i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}#reticle i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
@@ -75,6 +83,23 @@ body[data-form=eva] #thrw{display:none!important}
 @media(max-width:640px){#t2{display:none}#hint{display:none}#card{max-height:44vh}}
 @media(max-height:450px){#card{max-height:50vh;width:min(300px,50vw)}#card h2{font-size:20px}#card p{font-size:12px}}
 </style></head><body data-mode="look">
+<div id="splash"><canvas id="spc"></canvas><div class="fb"></div><div class="t">ЯК РӮЗ ДАР КОИНОТ<small>KOINOTDA BIR KUN · ОДИН ДЕНЬ ВО ВСЕЛЕННОЙ</small></div></div>
+<script>
+// Экрани оғозӣ дар Worker (OffscreenCanvas): ҳатто вақте ки нитҳои асосӣ банд аст (сохтани олам), аниматсия лаг намекунад
+(function(){var sp=document.getElementById('splash'),cv=document.getElementById('spc'),W=null;
+window.__splashDone=function(){sp.classList.add('out');setTimeout(function(){try{if(W)W.postMessage({stop:1});if(W)W.terminate()}catch(e){}sp.remove()},1000)};
+try{if(!cv.transferControlToOffscreen)throw 0;var dpr=Math.min(window.devicePixelRatio||1,2),w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);
+var src="var c,g,w,h,S=[],t0=0,run=1;onmessage=function(e){var d=e.data;if(d.stop){run=0;return}c=d.c;w=d.w;h=d.h;g=c.getContext('2d');for(var i=0;i<240;i++)S.push([Math.random()*6.2832,Math.random(),.3+Math.random()*.9]);t0=performance.now();f()};"+
+"function f(){if(!run)return;var t=(performance.now()-t0)/1000,cx=w/2,cy=h*.44,m=Math.min(w,h);g.fillStyle='#03020a';g.fillRect(0,0,w,h);"+
+"var gr=g.createRadialGradient(cx,cy,0,cx,cy,m*.7);gr.addColorStop(0,'rgba(255,170,70,.22)');gr.addColorStop(.35,'rgba(90,60,160,.10)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);"+
+"g.lineCap='round';for(var i=0;i<S.length;i++){var s=S[i],p=(s[1]+t*.16*s[2])%1,r0=m*.05+p*p*Math.hypot(w,h)*.55,r1=r0+m*.012+p*p*m*.14*s[2],a=Math.min(1,p*3)*(.25+.6*(1-p*.4)),x0=cx+Math.cos(s[0])*r0,y0=cy+Math.sin(s[0])*r0,x1=cx+Math.cos(s[0])*r1,y1=cy+Math.sin(s[0])*r1;g.strokeStyle='rgba(210,225,255,'+a.toFixed(3)+')';g.lineWidth=(.6+p*2.2)*(w/900+.6);g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}"+
+"var P=[[.11,.9,'#b8b0a8',2.2],[.16,.7,'#f0c070',3],[.22,.55,'#5fa8ff',3.2],[.29,.42,'#ff7a50',2.6],[.4,.28,'#e8b070',6],[.52,.2,'#f0d890',5],[.64,.14,'#80e8f0',4],[.76,.1,'#5a80ff',4]];"+
+"for(var j=0;j<P.length;j++){var q=P[j],R=m*q[0]*1.15,an=t*q[1]*1.5+j*1.3;g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1;g.beginPath();g.ellipse(cx,cy,R,R*.42,0,0,6.2832);g.stroke();var px=cx+Math.cos(an)*R,py=cy+Math.sin(an)*R*.42;g.fillStyle=q[2];g.shadowColor=q[2];g.shadowBlur=14;g.beginPath();g.arc(px,py,q[3]*(w/900+.7),0,6.2832);g.fill();g.shadowBlur=0}"+
+"var pu=1+.06*Math.sin(t*2.2),sr=m*.05*pu;var sg=g.createRadialGradient(cx,cy,0,cx,cy,sr*4);sg.addColorStop(0,'rgba(255,240,190,1)');sg.addColorStop(.25,'rgba(255,190,90,.9)');sg.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=sg;g.beginPath();g.arc(cx,cy,sr*4,0,6.2832);g.fill();g.fillStyle='#fff3c8';g.beginPath();g.arc(cx,cy,sr*.8,0,6.2832);g.fill();"+
+"requestAnimationFrame(f)}";
+W=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));cv.width=w;cv.height=h;var off=cv.transferControlToOffscreen();W.postMessage({c:off,w:w,h:h},[off])}
+catch(e){cv.style.display='none';sp.querySelector('.fb').style.display='block'}})();
+</script>
 <canvas id="c"></canvas><div id="labels"></div>
 <div id="top" class="glass"><div><div id="t1">КОИНОТ</div><div id="t2"></div></div><div id="langs"></div></div>
 <div id="tools"><button id="ov" class="tb"></button><button id="fly" class="tb"></button><button id="snd" class="tb">🔉</button><button id="menuBtn" class="tb"></button></div>

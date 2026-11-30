@@ -53,6 +53,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=per
 function peri(id){const d=B[id].d;S.t=d.hyp?(.5-d.ph/6.2832)*d.vp:-d.ph*d.vp/6.2832;updateWorld();updateWorld();cam.focus(id,true)}
 window.COSMOS={trojRot,orbitLines,earth:E_,keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
 requestAnimationFrame(frame);
+requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>window.__splashDone&&window.__splashDone(),400)));
 
 // офлайн: як бор фуроварда мешавад (танҳо нусхаи ҷамъшуда дар http/https)
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!document.querySelector('script[type=module]')){

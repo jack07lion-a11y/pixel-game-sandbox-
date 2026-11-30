@@ -188,6 +188,7 @@ export function updateWorld(){for(const o of list)o.prevPos.copy(o.pos);trojRot.
   belt.rotation.y=S.t/belt.userData.vp*6.2832*.9;B.sun.rays.material.rotation=S.t*.05;sunLight.position.copy(B.sun.pos)}
 
 // ---------- ҳаҷми намоишӣ: андозаи ҳақиқӣ, вале аз дур каме калонтар (ҳадди ақал ~нуқта) ----------
+const DOTBASE={planet:.0011,dwarf:.0008,moon:.0008,star:.0011,hypo:.0008,exo:.0008};
 const FLOOR={bh:.003,pulsar:.003,quasar:.004,nebula:.006,cluster:.005,galaxy:.0035,exo:.0042,star:.0042,planet:.0042,dwarf:.0042,moon:.0042,hypo:.0042,asteroid:.0016,comet:.0016,probe:.0016};
 const _fw=new THREE.Vector3();
 export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
@@ -208,11 +209,11 @@ export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
     if(vis&&o.far&&dFarHide&&o.id!==S.focus&&['nebula','cluster','galaxy','bh','pulsar','quasar'].includes(t))vis=false;
     let show=vis;if(vis&&o.id!==S.focus&&S.mode!=='fly'||(vis&&S.mode==='fly'&&o.id!==S.focus)){const rv=(o.R*Math.max(o.s||1,1)+(o.ringR||0)+(o.tailL||0))*(o.id==='sun'?15:3);if(dist>rv){const ca=(o.pos.x-cp.x)*_fw.x+(o.pos.y-cp.y)*_fw.y+(o.pos.z-cp.z)*_fw.z;const ang=Math.acos(Math.max(-1,Math.min(1,ca/dist)));if(ang-Math.asin(Math.min(1,rv/dist))>halfAng)show=false}}
     if(o.anchor.visible!==show)o.anchor.visible=show;if(!show)continue;
-    let af=FLOOR[t]||.002;if(d.far&&t==='star')af=.0028;else if(t==='planet'||t==='dwarf'||t==='star'||t==='moon'||t==='hypo'||t==='exo'){af=Math.max(FLOOR[t]*Math.pow(Math.max(d.R*1000/6371,1e-3),.35),.0016)}
+    let af=FLOOR[t]||.002;if(d.far&&t==='star')af=.0028;else if(t==='planet'||t==='dwarf'||t==='star'||t==='moon'||t==='hypo'||t==='exo'){af=Math.max(DOTBASE[t]*Math.pow(Math.max(d.R*1000/6371,1e-3),.35),.0005)}
     if(o.tier>0&&o.id!==S.focus){const dA=dist/AU,f0=TIER_FULL[o.tier],f1=TIER_DUST[o.tier];let f=Math.min(1,Math.max(0,(f1-dA)/(f1-f0)));f=f*f*(3-2*f);o.dustF=f;af*=(o.tier>=2?.1:.2)+(o.tier>=2?.9:.8)*f;if(o.mesh&&o.mesh.material&&o.mesh.material.color&&Math.abs((o._tint||1)-(.42+.58*f))>.05){o._tint=.42+.58*f;o.mesh.material.color.setScalar(o._tint)}if(t==='dwarf'&&o.orbitLine&&o.orbitLine.visible!==(f>.3))o.orbitLine.visible=f>.3}else o.dustF=1;
-    if(o.tier===0&&o.id!=='sun')af*=(window.__pb||1.9);
+    if(o.tier===0&&o.id!=='sun')af*=(window.__pb||1);
     const s=Math.max(1,af*dist/o.R);if(Math.abs(s-o.s)>1e-4*o.s){o.s=s;o.body.scale.setScalar(s);o.body.updateMatrixWorld(true)}
-    if(o.id==='sun'){const cap=2e9/o.s;for(const sp of o.sunSp)sp.scale.setScalar(Math.min(sp.userData.base,cap))}
+    if(o.id==='sun'){const cap=2e9/o.s,R=o.R,f0=Math.min(1,Math.max(0,(80*R-dist)/(60*R))),f=f0*f0*(3-2*f0);for(const sp of o.sunSp){const b=sp.userData.base;sp.scale.setScalar(Math.min(b,cap,Math.max(dist*.04,b*f)))}}
     if(o.ol){const px=o.R*s/dist*k;const v=px>9;if(o.ol.visible!==v)o.ol.visible=v}
     if(o.mesh&&o.mesh.geometry.attributes.color&&o.id!=='sun'&&(t==='planet'||t==='dwarf'||t==='moon'||t==='asteroid'||t==='hypo'||t==='comet')){ // LOD: аз дур шабакаи сабук
       const g=o.mesh.geometry;if(o.hiGeo===undefined){o.hiGeo=g.attributes.position.count>1500?g:null;
