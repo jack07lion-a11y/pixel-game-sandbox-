@@ -1,7 +1,7 @@
 // Коинот — дарвоза: renderer, давр, пайвасти модулҳо
 import * as THREE from 'three';
 import {S,B,list,H} from './state.js';
-import {scene,farScene,cosmicRoot,KFAR,updateWorld,applyScale,sky,orbitLines,EPOCH_MS} from './world.js';
+import {scene,farScene,cosmicRoot,KFAR,updateWorld,applyScale,sky,orbitLines,EPOCH_MS,trojRot} from './world.js';
 import * as cam from './camera.js';
 import {initUI,updateLabels,pick,applyLang} from './ui.js';
 import {PERF,initPerf,perfTick} from './perf.js';
@@ -51,7 +51,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=per
   fpsA+=dt;fpsN++;if(fpsA>1){try{const lg={tg:'tg-TJ',uz:'uz-UZ',ru:'ru-RU'}[getLang()]||'ru-RU';$('#date').textContent=new Date(EPOCH_MS+S.t*1000).toLocaleString(lg,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){}fps=fpsN/fpsA;fpsA=0;fpsN=0;$('#fps').textContent=Math.round(fps)+' fps'+(showPerf?` · js ${PERF.js.toFixed(1)}ms · cpu ${PERF.cpu.toFixed(1)}ms · ${PERF.calls} calls · ${(PERF.tris/1000)|0}k tri · ×${PERF.pr.toFixed(2)}`:'')}
   requestAnimationFrame(frame)}
 function peri(id){const d=B[id].d;S.t=d.hyp?(.5-d.ph/6.2832)*d.vp:-d.ph*d.vp/6.2832;updateWorld();updateWorld();cam.focus(id,true)}
-window.COSMOS={earth:E_,keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
+window.COSMOS={THREE,trojRot,orbitLines,earth:E_,keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
 requestAnimationFrame(frame);
 
 // офлайн: як бор фуроварда мешавад (танҳо нусхаи ҷамъшуда дар http/https)
