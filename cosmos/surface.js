@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {E,detailGLSL,heightAt} from './earthdata.js';
 
-const RINGS=64,SEGS=96,RMIN=1.5,RMAX_E=4.4e6;
+const SEGS=128,RMIN=1,RNEAR=26,NEAR=26,FAR=72,RMAX_E=4.4e6;   // ичкарида 1 м қадам (юришда сатҳ «суза» бошламасин), кейин геометрик
 const GROUND={ // ранги заминҳо: [асосӣ, дуюм, сангрезаҳо]
   moon:[0x8f8c88,0x6c6a67,0xb4b0aa],mercury:[0x938a80,0x6f665e,0xb5aa9d],venus:[0xb8742f,0x8f5522,0xd9a05a],earth:[0x5f8f3e,0x7d9a4c,0xa3835a],
   mars:[0xb4532d,0x8a3a20,0xd48e5c],io:[0xd8c24a,0xb8862a,0xf0e08a],europa:[0xd8d0c0,0xa89a86,0xf2ece0],ganymede:[0x8c8378,0x6a6258,0xb0a698],callisto:[0x5f574f,0x453e38,0x857b70],
@@ -181,8 +181,9 @@ export function initSurface(scene,skyScene){
       uC1:{value:new THREE.Color()},uC2:{value:new THREE.Color()},uC3:{value:new THREE.Color()},uHaze:{value:new THREE.Color(0,0,0)},uA:{value:0},uDay:{value:1},uWater:{value:0},uT:{value:0},uLP:{value:new THREE.Vector3()},uLD:{value:new THREE.Vector3(0,0,-1)},uLI:{value:0}}});
   ground=new THREE.Mesh(new THREE.BufferGeometry(),gmat);ground.renderOrder=-10;ground.frustumCulled=false;ground.visible=false;scene.add(ground)}
 // геометрияи кулоҳак: ҳалқаҳои геометрӣ аз RMIN то RMAX. Хамшавии сайёра: y=−r²/(R+√(R²−r²))
-function buildGround(Rm){const RMAX=Math.min(RMAX_E,Rm*.999),pos=[],idx=[];const k=Math.pow(RMAX/RMIN,1/(RINGS-1));gRmax=RMAX;
-  pos.push(0,0,0);for(let i=0;i<RINGS;i++){const r=RMIN*Math.pow(k,i),d=Rm-Math.sqrt(Math.max(0,Rm*Rm-r*r));for(let j=0;j<SEGS;j++){const a=j/SEGS*Math.PI*2;pos.push(Math.cos(a)*r,-d,Math.sin(a)*r)}}
+function buildGround(Rm){const RMAX=Math.min(RMAX_E,Rm*.999),pos=[],idx=[];gRmax=RMAX;const R=[];
+  for(let i=0;i<NEAR;i++)R.push(RMIN+i*(RNEAR-RMIN)/(NEAR-1));const k=Math.pow(RMAX/RNEAR,1/FAR);for(let i=1;i<=FAR;i++)R.push(RNEAR*Math.pow(k,i));const RINGS=R.length;
+  pos.push(0,0,0);for(let i=0;i<RINGS;i++){const r=R[i],d=Rm-Math.sqrt(Math.max(0,Rm*Rm-r*r)),off=(i%2)*.5;for(let j=0;j<SEGS;j++){const a=(j+off)/SEGS*Math.PI*2;pos.push(Math.cos(a)*r,-d,Math.sin(a)*r)}}
   for(let j=0;j<SEGS;j++){idx.push(0,1+(j+1)%SEGS,1+j)}
   for(let i=0;i<RINGS-1;i++)for(let j=0;j<SEGS;j++){const a=1+i*SEGS+j,b=1+i*SEGS+(j+1)%SEGS,c=a+SEGS,d=b+SEGS;idx.push(a,b,c,b,d,c)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);return g}
@@ -199,7 +200,8 @@ export function updateSurface(o,up,fwd,groundPos,camPos,spinQ,sunDir,altM,KH,wat
   {const em=(o.id==='earth'&&E.ready)?earthMat():null,want=em||gmat;if(ground.material!==want)ground.material=want}
   if(o.id==='earth'&&gmatE&&!cloudM)cloudMat(ground.geometry);
   // чаҳорчӯба: x=right, y=up, z=back
-  const z=fwd.clone().negate(),x=new THREE.Vector3().crossVectors(up,z).normalize();z.crossVectors(x,up).normalize();
+  // самти тўр — Ерга тиркалган (E1), бозингар бурилганда тўр айланмайди: тепаликлар «сузмайди»
+  const z=(S0.L0?S0.E1.clone().applyQuaternion(spinQ):fwd.clone()).negate();if(Math.abs(z.dot(up))>.97)z.copy(fwd).negate();const x=new THREE.Vector3().crossVectors(up,z).normalize();z.crossVectors(x,up).normalize();
   _m.makeBasis(x,up,z);ground.quaternion.setFromRotationMatrix(_m);
   ground.position.copy(groundPos).sub(camPos).multiplyScalar(KH);ground.scale.setScalar(1);
   // тағйироти координата ба чаҳорчӯбаи сайёра

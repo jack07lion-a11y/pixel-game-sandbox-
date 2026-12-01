@@ -144,6 +144,9 @@ function buildAstro(gltf){const root=new THREE.Group(),sc=gltf.scene;sc.updateMa
 // ---------- ҳаракати кайҳоннавард (формулавӣ): истодан, қадам, давидан, ҷаҳиш, шино, бе вазнӣ ----------
 const R=(b,x,y=0,z=0)=>{b.rotation.set(x,y,z)};
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+// фазаи қадам: бо тезлик синхрон, то по замин бўйлаб сирпанмасин. Қадам узунлиги = 2·L·sin(A), A — по бурчаги (poseAstro билан бир хил)
+const cl01=v=>v<-.8?-.8:v>1.2?1.2:v;
+export function stepRate(speedMS,spN){const L=.9,run=sm(1,1.9,spN),w=sm(.04,.35,spN),A=(.42+.28*run)*Math.max(w,.35),step=2*L*Math.sin(A)*(1+.5*run);return Math.PI*speedMS/Math.max(.4,step)}   // югурганда қадам узунроқ (учиш фазаси)
 export function poseAstro(t,p){const B=V.rig&&V.rig.bones;if(!B)return;const h=V.astroNative?V.astroNative.h:1,base=B.hips.userData.w.y;
   const a=p.ph,s=Math.sin(a),c=Math.cos(a),breath=Math.sin(t*1.9);
   B.hips.position.set(B.hips.userData.w.x,base,B.hips.userData.w.z);
@@ -166,9 +169,9 @@ export function poseAstro(t,p){const B=V.rig&&V.rig.bones;if(!B)return;const h=V
   const swL=Math.max(0,c),swR=Math.max(0,-c);                       // фазаи парвози по (бурдан ба пеш)
   const hipL=-A*s,hipR=A*s;
   const L=.5*h,drop=L*(1-Math.cos(A*Math.abs(s)))+L*.06*w*Math.abs(c);
-  B.hips.position.y=base-drop+(.012*h*breath)*iw;
+  B.hips.position.y=base-drop+(.012*h*breath)*iw-Math.max(0,p.slope||0)*.03*h*w+run*.05*h*Math.abs(Math.cos(a+Math.PI/2))*w;
   R(B.hips,(.05+.13*run)*w,s*.14*w+sway*.03*iw,Math.sin(a+Math.PI/2)*.05*w+sway*.025*iw);
-  R(B.spine,breath*.012+(.03+.1*run)*w,-s*.16*w);R(B.chest,breath*.015,-s*.12*w);R(B.neck,0,s*.07*w+Math.sin(t*.45)*.25*iw);R(B.head,-(.04+.06*run)*w-breath*.01,Math.sin(t*.45+1)*.1*iw);
+  const sl=cl01(p.slope||0);R(B.spine,breath*.012+(.03+.1*run)*w+sl*.45*w,-s*.16*w);R(B.chest,breath*.015+sl*.15*w,-s*.12*w);R(B.neck,0,s*.07*w+Math.sin(t*.45)*.25*iw);R(B.head,-(.04+.06*run)*w-breath*.01,Math.sin(t*.45+1)*.1*iw);
   R(B.hpL,hipL-.03*iw);R(B.hpR,hipR-.03*iw);
   R(B.knL,K*swL+.18*w*Math.max(0,-s*c*0)+.06*iw+(.12*w)*Math.max(0,-c*.5),0,0);R(B.knR,K*swR+.06*iw+(.12*w)*Math.max(0,c*.5));
   R(B.anL,-hipL*.7-B.knL.rotation.x*.35);R(B.anR,-hipR*.7-B.knR.rotation.x*.35);

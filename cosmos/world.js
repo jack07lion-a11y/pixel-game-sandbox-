@@ -188,6 +188,7 @@ export function updateWorld(){for(const o of list)o.prevPos.copy(o.pos);trojRot.
 const DOTBASE={planet:.0011,dwarf:.0008,moon:.0008,star:.0011,hypo:.0008,exo:.0008};
 const FLOOR={bh:.003,pulsar:.003,quasar:.004,nebula:.006,cluster:.005,galaxy:.0035,exo:.0042,star:.0042,planet:.0042,dwarf:.0042,moon:.0042,hypo:.0042,asteroid:.0016,comet:.0016,probe:.0016};
 const _fw=new THREE.Vector3();
+const NAKED=new Set(['orion','pleiades','hyades','beehive','doublec','m31','lmc','smc','omegacen']);
 export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
   {const trv=!!(B[S.focus]&&B[S.focus].d.dyn==='troj');const tr=trojRot.parent&&trojRot.parent.parent;if(tr&&tr.visible!==trv)tr.visible=trv;
    if(!window.__plcDone){window.__plcDone=1;for(const id of PLC){const ol=B[id]&&B[id].orbitLine;if(ol){ol.material.color.setHex(PLC_COL[id]);ol.material.blending=THREE.AdditiveBlending;ol.material.needsUpdate=true}}}
@@ -204,6 +205,7 @@ export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
     let vis=true;if(o.parent&&o.parent.moonRange&&(t==='moon'||t==='probe'||t==='exo')){vis=cp.distanceTo(o.parent.pos)<o.parent.moonRange}
     if(o.id===S.focus)vis=true;o.hidden=!vis;
     if(vis&&o.far&&dFarHide&&o.id!==S.focus&&['nebula','cluster','galaxy','bh','pulsar','quasar'].includes(t))vis=false;
+    if(vis&&o.far&&S.surf&&S.mode==='fly'&&['nebula','cluster','galaxy','bh','pulsar','quasar'].includes(t)&&!NAKED.has(o.id))vis=false;   // аз Замин танҳо бо чашм дидашаванда: Орион, Плеяда, Андромеда, Магелланҳо…
     let show=vis;if(vis&&o.id!==S.focus&&S.mode!=='fly'||(vis&&S.mode==='fly'&&o.id!==S.focus)){const rv=(o.R*Math.max(o.s||1,1)+(o.ringR||0)+(o.tailL||0))*(o.id==='sun'?15:3);if(dist>rv){const ca=(o.pos.x-cp.x)*_fw.x+(o.pos.y-cp.y)*_fw.y+(o.pos.z-cp.z)*_fw.z;const ang=Math.acos(Math.max(-1,Math.min(1,ca/dist)));if(ang-Math.asin(Math.min(1,rv/dist))>halfAng)show=false}}
     if(o.anchor.visible!==show)o.anchor.visible=show;if(!show)continue;
     let af=FLOOR[t]||.002;if(d.far&&t==='star')af=.0028;else if(t==='planet'||t==='dwarf'||t==='star'||t==='moon'||t==='hypo'||t==='exo'){af=Math.max(DOTBASE[t]*Math.pow(Math.max(d.R*1000/6371,1e-3),.35),.0005)}

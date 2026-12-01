@@ -1,7 +1,7 @@
 // Парвоз бо киштӣ, баромадан ба кайҳон (кайҳоннавард), нишастан ва қадам задан, нишонаи роҳ (waypoint), телепорт (warp)
 import * as THREE from 'three';
 import {S,B,list,H,AY,keys,joy} from './state.js';
-import {V,loadVehicles,poseAstro,shipFx} from './vehicles.js';
+import {V,loadVehicles,poseAstro,shipFx,stepRate} from './vehicles.js';
 import {glowTex} from './bodies.js';
 import {initSurface,updateSurface,hideSurface,atmOf,setLamp,surfaceH,prewarmEarth} from './surface.js';
 import {setVegVisible} from './vegetation.js';
@@ -121,7 +121,7 @@ export function update(dt,camera,hooks){
   const fb=F.landed||F.eva.gnd||cin||(pv&&pdN<pv.R*6?pv:null);
   if(fb){const rot=(fb===F.landed||fb===F.eva.gnd||fb===cin||(fb===pv&&low)),dq=rot?frameDelta(fb):null;
     moveWith(fb,H.pos,rot&&(fb===F.landed||fb===cin||(fb===pv&&low&&F.form==='ship')),dq);if(F.form==='eva')moveWith(fb,F.eva.p,rot&&fb===F.eva.gnd,dq);
-    if(rot){F.hd.applyQuaternion(dq);F.eva.hd.applyQuaternion(dq);F.eva.face.applyQuaternion(dq);if(fb===pv&&low&&F.form==='ship'&&!F.landed&&!cin){F.vel.applyQuaternion(dq);const ff=new V3(0,0,-1).applyQuaternion(F.q).applyQuaternion(dq);H.yaw=Math.atan2(-ff.x,-ff.z);H.pitch=Math.asin(cl(ff.y,-1,1))}}}
+    if(rot){F.hd.applyQuaternion(dq);F.eva.hd.applyQuaternion(dq);F.eva.face.applyQuaternion(dq);if(fb===pv&&low&&F.form==='ship'&&!F.landed&&!cin){F.vel.applyQuaternion(dq);const ff=new V3(0,0,-1).applyQuaternion(shipQuat(new Q())).applyQuaternion(dq);H.yaw=Math.atan2(-ff.x,-ff.z);H.pitch=Math.asin(cl(ff.y,-1,1))}}}
   const [best,bd]=nearestSolid(F.form==='eva'?F.eva.p:H.pos);F.nearest=best;F.dN=Math.max(bd,0);H.nearest=best;H.dN=F.dN;
   F.geo=null;F.water=false;F.geoH=F.geoH||0;if(best&&landable(best)&&bd<2e-1){const pp=F.form==='eva'?F.eva.p:H.pos,sq=spinQ(best,new Q());const g=geoAt(best,pp,sq);F.geo=g;F.geoH=surfaceH(best,pp,sq);F.water=best.id==='earth'&&!g.land&&bd<.02;F.geoQ=sq;F.geoO=best}else F.geoH=0;
   if(F.form==='ship')shipUpdate(dt,camera,hooks,best,bd);else evaUpdate(dt,camera,hooks,best,bd);
@@ -284,7 +284,11 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
   if(o){ // замин: вазн + қадам
     const g=gOf(o),gh=(o===F.geoO?F.geoH:0)*M;let alt=P.distanceTo(o.pos)-o.R-gh;
     const water=F.water&&o.id==='earth',tt=performance.now()/1000,floor=water?-.55*M+Math.sin(tt*1.4)*.05*M:0;e.water=water;
-    const run=!water&&(keys.Shift||ml>.88),sp=(water?1.4:run?5.2:2.1)*ml;e.sp=sp;
+    const run=!water&&(keys.Shift||ml>.88);let sp=(water?1.4:run?5.2:2.1)*ml;
+    // нишаблик: баландӣ дар нуқтаи нав аз ҳозирги (ҳамон формулаи шейдер). Тик чиқиш секин/имконсиз (>~50°), пастга — тез эмас
+    let slope=0;if(sp>.01&&o===F.geoO&&o.id==='earth'){const LK=.7;_a.copy(P).addScaledVector(mv,LK*M);const sq=F.geoQ||spinQ(o,new Q()),h1=surfaceH(o,_a,sq),h0=F.geoH;slope=(h1-h0)/LK;
+      const k=cl(1-Math.max(0,slope-.45)/.85,0,1);sp*=slope>0?k:cl(1+slope*.25,.6,1)}
+    e.sp=sp;e.slope=e.slope===undefined?slope:e.slope+(slope-e.slope)*Math.min(1,dt*6);
     // ҳаракати уфуқӣ
     P.addScaledVector(mv,sp*M*dt);
     // амудӣ
@@ -310,8 +314,8 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
   if(zg){// ҳамвор шудан ба самти ҳаракат
     const tiltQ=new Q().setFromAxisAngle(new V3(1,0,0),-1.0*cl(speedMS/6,0,1)*Math.min(1,mv.length()>0?1:0));astro.quaternion.multiply(tiltQ)}
   const wat=!!(o&&e.water),airb=o&&!e.grounded&&!wat;
-  e.ph+=wat?dt*(1.2+speedMS*2.2):dt*speedMS*2.7;
-  poseAstro(performance.now()/1000,{mode:zg?'zg':wat?'swim':airb?'air':'walk',sp:o?(wat?e.sp/1.4:e.sp/2.1):0,ph:e.ph,vy:e.vu,lean});
+  e.ph+=wat?dt*(1.2+speedMS*2.2):dt*stepRate(speedMS,o?e.sp/2.1:0);
+  poseAstro(performance.now()/1000,{mode:zg?'zg':wat?'swim':airb?'air':'walk',sp:o?(wat?e.sp/1.4:e.sp/2.1):0,ph:e.ph,vy:e.vu,lean,slope:e.slope||0});
   // камера
   const pitch=cl(H.pitch,-1.0,1.35);H.pitch=pitch;const R=F.camR;
   const cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -341,6 +345,7 @@ export function heroPass(camera){
   if(F.form==='eva')o=e.gnd||(F.nearest&&landable(F.nearest)&&altM<(F.nearest.id==='earth'&&E.ready?1.5e6:2e5)?F.nearest:null);
   else o=F.landed||(F.nearest&&landable(F.nearest)&&altM<(F.nearest.id==='earth'&&E.ready?1.5e6:2e5)?F.nearest:null);
   const capLim=o&&o.id==='earth'&&E.ready?1.5e6:2e5;
+  S.surf=!!(o&&altM<(o.id==='earth'&&E.ready?8e4:2e5));   // дар замин/наздики замин: осмони воқеӣ (бе сунъӣ галактика/сӯрохии сиёҳ)
   if(o&&altM<capLim){
     const P=F.form==='eva'?e.p:H.pos,up=new V3().copy(P).sub(o.pos).normalize(),gp=new V3().copy(o.pos).addScaledVector(up,o.R);
     const fwd=F.form==='eva'?e.hd.clone():(F.landed?F.hd.clone():fwdOf(F.q,new V3()));
