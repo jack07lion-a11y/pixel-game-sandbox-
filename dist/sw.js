@@ -1,5 +1,5 @@
 // Коинот: як бор фуроварда мешавад, баъд офлайн кор мекунад. VERSION ҳангоми build иваз мешавад.
-const VERSION='57dc78aa80',CACHE='cosmos-'+VERSION,FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./models/ship.glb','./models/astronaut.glb','./earth/color.jpg','./earth/water.jpg','./earth/dem.jpg','./earth/clouds.png','./earth/rivers.json','./earth/stars.json'];
+const VERSION='d1a5a96750',CACHE='cosmos-'+VERSION,FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./models/ship.glb','./models/astronaut.glb','./earth/color.jpg','./earth/water.jpg','./earth/dem.jpg','./earth/clouds.png','./earth/rivers.json','./earth/stars.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('cosmos-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 async function range(hit,req){const rg=/bytes=(\d*)-(\d*)/.exec(req.headers.get('range')||'');const buf=await hit.arrayBuffer(),n=buf.byteLength;if(!rg)return hit;

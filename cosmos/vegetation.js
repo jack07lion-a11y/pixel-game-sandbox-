@@ -6,15 +6,16 @@ import {S0,surfaceH} from './surface.js';
 
 const V3=THREE.Vector3,Q=THREE.Quaternion;
 const col=(g,hex)=>{const c=new THREE.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
-const cyl=(r1,r2,h,seg,y,hex)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg,1);g.translate(0,y,0);return col(g.toNonIndexed(),hex)};
-const cone=(r,h,seg,y,hex)=>{const g=new THREE.ConeGeometry(r,h,seg,1);g.translate(0,y,0);return col(g.toNonIndexed(),hex)};
-const ico=(r,sx,sy,sz,x,y,z,hex,det=0)=>{const g=new THREE.IcosahedronGeometry(r,det);g.scale(sx,sy,sz);g.translate(x,y,z);return col(g.toNonIndexed(),hex)};
+const ni=g=>g.index?g.toNonIndexed():g;
+const cyl=(r1,r2,h,seg,y,hex)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg,1);g.translate(0,y,0);return col(ni(g),hex)};
+const cone=(r,h,seg,y,hex)=>{const g=new THREE.ConeGeometry(r,h,seg,1);g.translate(0,y,0);return col(ni(g),hex)};
+const ico=(r,sx,sy,sz,x,y,z,hex,det=0)=>{const g=new THREE.IcosahedronGeometry(r,det);g.scale(sx,sy,sz);g.translate(x,y,z);return col(ni(g),hex)};
 const TYPES={
   conifer:{geo:()=>mergeGeometries([cyl(.22,.3,1.6,4,.8,0x5a3a22),cone(2.3,4.2,5,3.5,0x1f4d2b),cone(1.5,3.4,5,6.4,0x2c6844)]),max:450,R:230,h:[.8,1.7]},
   broad:{geo:()=>mergeGeometries([cyl(.28,.4,3.2,4,1.6,0x6b4a2c),ico(2.4,1,.85,1,0,4.8,0,0x3f7d2f,0),ico(1.5,1,.9,1,1.3,5.8,.6,0x4f9139,0)]),max:450,R:220,h:[.8,1.5]},
-  palm:{geo:()=>mergeGeometries([cyl(.18,.28,7,4,3.5,0x8a6b45),...[0,1,2,3,4].map(i=>{const g=new THREE.ConeGeometry(.35,4,3);g.rotateZ(1.25);g.translate(2,0,0);g.rotateY(i*1.2566);g.translate(0,7,0);return col(g.toNonIndexed(),0x3d9a3a)})]),max:150,R:180,h:[.8,1.3]},
+  palm:{geo:()=>mergeGeometries([cyl(.18,.28,7,4,3.5,0x8a6b45),...[0,1,2,3,4].map(i=>{const g=new THREE.ConeGeometry(.35,4,3);g.rotateZ(1.25);g.translate(2,0,0);g.rotateY(i*1.2566);g.translate(0,7,0);return col(ni(g),0x3d9a3a)})]),max:150,R:180,h:[.8,1.3]},
   bush:{geo:()=>mergeGeometries([ico(1.0,1,.72,1,0,.5,0,0x4d7a32,0)]),max:600,R:110,h:[.6,1.4]},
-  flower:{geo:()=>mergeGeometries([cone(.1,.5,3,.25,0x3d8a3a),(()=>{const g=new THREE.ConeGeometry(.16,.22,4);g.translate(0,.6,0);return col(g.toNonIndexed(),0xffffff)})()]),max:1200,R:45,h:[.8,1.3]},
+  flower:{geo:()=>mergeGeometries([cone(.1,.5,3,.25,0x3d8a3a),(()=>{const g=new THREE.ConeGeometry(.16,.22,4);g.translate(0,.6,0);return col(ni(g),0xffffff)})()]),max:1200,R:45,h:[.8,1.3]},
   cactus:{geo:()=>mergeGeometries([cyl(.28,.34,3,5,1.5,0x4f8a4a),cyl(.14,.16,1,4,.6,0x4f8a4a).translate(.55,1.3,0)]),max:120,R:150,h:[.7,1.3]}};
 let root,meshes={},ready=false,anc=null,lastL0=new V3(),dummy=new THREE.Object3D();
 export function initVeg(scene){root=new THREE.Group();root.visible=false;scene.add(root);

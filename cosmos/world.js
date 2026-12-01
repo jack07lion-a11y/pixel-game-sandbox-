@@ -210,6 +210,7 @@ export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
     if(o.tier>0&&o.id!==S.focus){const dA=dist/AU,f0=TIER_FULL[o.tier],f1=TIER_DUST[o.tier];let f=Math.min(1,Math.max(0,(f1-dA)/(f1-f0)));f=f*f*(3-2*f);o.dustF=f;af*=(o.tier>=2?.1:.2)+(o.tier>=2?.9:.8)*f;if(o.mesh&&o.mesh.material&&o.mesh.material.color&&Math.abs((o._tint||1)-(.42+.58*f))>.05){o._tint=.42+.58*f;o.mesh.material.color.setScalar(o._tint)}if(t==='dwarf'&&o.orbitLine&&o.orbitLine.visible!==(f>.3))o.orbitLine.visible=f>.3}else o.dustF=1;
     if(o.tier===0&&o.id!=='sun')af*=(window.__pb||1);
     const s=Math.max(1,af*dist/o.R);if(Math.abs(s-o.s)>1e-4*o.s){o.s=s;o.body.scale.setScalar(s);o.body.updateMatrixWorld(true)}
+    if(t==='nebula'){const L=o.lod||(o.lod=o.spinG.children[0].userData.lod||[]);if(L.length){const v=o.R*s/dist*k>26;if(L[0].visible!==v)for(const c of L)c.visible=v}}
     if(o.id==='sun'){const cap=2e9/o.s,R=o.R,f0=Math.min(1,Math.max(0,(80*R-dist)/(60*R))),f=f0*f0*(3-2*f0);for(const sp of o.sunSp){const b=sp.userData.base;sp.scale.setScalar(Math.min(b,cap,Math.max(dist*.04,b*f)))}}
     if(o.ol){const px=o.R*s/dist*k;const v=px>9&&!o.hideGlobe;if(o.ol.visible!==v)o.ol.visible=v}
     if(o.mesh&&o.mesh.geometry.attributes.color&&o.id!=='sun'&&(t==='planet'||t==='dwarf'||t==='moon'||t==='asteroid'||t==='hypo'||t==='comet')){ // LOD: аз дур шабакаи сабук

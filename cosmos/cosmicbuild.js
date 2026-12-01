@@ -33,6 +33,7 @@ export function buildNebula(d){const g=new THREE.Group(),r=rng(d.id.length*37+11
   for(let i=0;i<n;i++){const rad=d.kind==='p'?.55:1,x=gauss(r)*.35*rad,y=gauss(r)*.3*rad,z=gauss(r)*.3*rad,sc=(d.kind==='d'?.5:.35+r()*.5)*rad,t=r(),
       c=mx(col,[col[2],col[0],col[1]],t*.55);const sp=additive(tex,new THREE.Color(c[0],c[1],c[2]),d.kind==='d'?.25:.22+.2*r(),sc*1.2);sp.position.set(x,y,z);g.add(sp)}
   if(d.kind==='p'){const ring=ringMesh(.35,.55,t=>[col[0],col[1],col[2],.45*Math.sin(t*Math.PI)],64,6);ring.rotation.x=.6;g.add(ring)}
+  g.userData.lod=g.children.slice();  // LOD: аз дур танҳо тобиши марказӣ (draw call кам)
   g.add(additive(tex,new THREE.Color(col[0],col[1],col[2]),.5,.9));
   const sp=new Float32Array(120*3);for(let i=0;i<120;i++){sp[i*3]=gauss(r)*.4;sp[i*3+1]=gauss(r)*.35;sp[i*3+2]=gauss(r)*.35}g.add(pts(sp,0xffffff,1.6,.8));return g}
 export function buildCluster(d){const g=new THREE.Group(),r=rng(d.id.length*29+3),n=d.kind==='g'?1800:600,a=new Float32Array(n*3),cv=new Float32Array(n*3);
