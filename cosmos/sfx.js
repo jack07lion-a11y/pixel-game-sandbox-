@@ -4,6 +4,7 @@ let ctx=null,out=null;
 export function sfxArm(){const go=()=>{try{if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();out=ctx.createGain();out.gain.value=.55;out.connect(ctx.destination)}ctx.resume&&ctx.resume()}catch(e){}};
   addEventListener('pointerdown',go,true);addEventListener('keydown',go,true)}
 const ok=()=>ctx&&ctx.state==='running'&&musicLevel()>=0;
+export const sfxCtx=()=>ctx?{ctx,out}:null;
 function noise(sec){const n=ctx.sampleRate*sec|0,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=l*.6+(Math.random()*2-1)*.4;d[i]=l}const s=ctx.createBufferSource();s.buffer=b;return s}
 const env=(g,t0,pts)=>{g.gain.cancelScheduledValues(t0);g.gain.setValueAtTime(pts[0][1],t0+pts[0][0]);for(const[p,v,ex]of pts.slice(1))ex?g.gain.exponentialRampToValueAtTime(Math.max(v,1e-4),t0+p):g.gain.linearRampToValueAtTime(v,t0+p)};
 // заряд: тонҳои болорав + шуои шуршуда (3,4 с)

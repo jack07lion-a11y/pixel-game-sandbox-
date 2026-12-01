@@ -11,6 +11,8 @@ import {sfxCharge,sfxJump,sfxArrive,sfxEngine,sfxThud} from './sfx.js';
 import {isLand} from './earthmap.js';
 import {E,isWater,cloudAt,demAt} from './earthdata.js';
 import {initVeg,updateVeg} from './vegetation.js';
+import {updateLife,LIFE} from './life.js';
+import {flightTick} from './lifeaudio.js';
 import {EPOCH_MS} from './world.js';
 
 export const HERO_SCALE=1e-6,KH=1/HERO_SCALE,M=1e-6;   // 1 метр = 1e-6 воҳид (воҳид = 1000 км)
@@ -345,9 +347,12 @@ export function heroPass(camera){
     updateSurface(o,up,fwd,gp,cp,spinQ(o,new Q()),sd,Math.max(0,altM),KH,F.water);
     const A=atmOf(o.id),day=up.dot(sd);amb.intensity=A?.9+.6*cl(day+.2,0,1):.9;
     updateVeg(o,P,up,spinQ(o,new Q()),cp,KH,Math.max(0,altM),true);F.capEarth=o.id==='earth'&&altM<1.3e6;
+    updateLife(o,P,spinQ(o,new Q()),cp,sd,heroCam,Math.max(0,altM),F.form);
     // абр: аз миён гузаштан — сафедшавӣ (экран), вобаста ба қабати абр ~2800 м
     if(o.id==='earth'&&F.geo){const cv=cloudAt(F.geo.lat,F.geo.lon),dn=Math.max(0,1-Math.abs(altM+(F.geoH||0)-2800)/550)*cl((cv-.12)*3,0,1);F.whiteout=dn*.8}else F.whiteout=0;
-  }else{hideSurface();amb.intensity=.9;updateVeg(null,null,null,null,null,KH,0,false);F.whiteout=0;F.capEarth=false}
+  }else{hideSurface();amb.intensity=.9;updateVeg(null,null,null,null,null,KH,0,false);updateLife(null);F.whiteout=0;F.capEarth=false}
+  {const nb=F.nearest;flightTick({altM:F.dN/M,atm:!!(nb&&atmOf(nb.id)),kms:F.speedKms,heat:F.heat});
+   if(LIFE.shake>.01){const t=performance.now()/1000,k=LIFE.shake*.12;heroCam.position.set(Math.sin(t*53)*k,Math.sin(t*41+1)*k,0);heroCam.updateMatrixWorld();heroCam.matrixWorldInverse.copy(heroCam.matrixWorld).invert()}}
   // фанарҳо: шаб (Офтоб дар зери уфуқ) → фанари киштӣ / кайҳоннавард
   {let night=0;if(o&&altM<2e5){const up=new V3().copy(F.form==='eva'?e.p:H.pos).sub(o.pos).normalize();night=1-cl((up.dot(sd)+.12)/.2,0,1)}
    const eva=F.form==='eva',on=night>.02,Ls=lampS,La=lampA;if(Ls){Ls.visible=on&&!eva;La.visible=on&&eva;Ls.intensity=night*5200;La.intensity=night*900;

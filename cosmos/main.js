@@ -15,6 +15,9 @@ import {initMap} from './mapui.js';
 import {applyEarthGlobe} from './earthglobe.js';
 import {setLang,getLang} from './i18n.js';
 import {armMusic,cycleMusic,musicLevel,musicTick,musicBase} from './audio.js';
+import {initLifeUI} from './lifeui.js';
+import {updateLife,LIFE} from './life.js';
+import {TRIBE} from './lifeclock.js';
 
 const $=s=>document.querySelector(s);
 const cv=$('#c');
@@ -38,6 +41,9 @@ cam.initInput(cv,(x,y,dbl)=>{const o=pick(x,y);
   else if(S.mode==='look'&&!dbl&&(()=>{const r=pickRegion(x,y,camera),s=pickSky(x,y,camera);if(s&&(!r||s.d<=r.d)){cam.select(virtualStar(s.i));return true}if(r){cam.select(B[r.id]);return true}return false})()){}
   else if(dbl){S.pan.set(0,0,0)}else{S.cardOpen=false;$('#card').classList.remove('open');$('#info').style.display=''}});
 const farList=list.filter(o=>o.far&&!o.parent),lastFarCam=new THREE.Vector3();let farDirty=true;
+initLifeUI({active:()=>S.mode==='fly',toast:m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000)},
+  tribeKm:()=>{const g=cam.flightApi.shipLatLon&&cam.flightApi.shipLatLon();if(!g)return 0;const r=Math.PI/180,a=Math.sin((g.lat-TRIBE.lat)*r/2)**2+Math.cos(g.lat*r)*Math.cos(TRIBE.lat*r)*Math.sin((g.lon-TRIBE.lon)*r/2)**2;return 12742*Math.asin(Math.sqrt(a))},
+  goTribe:()=>{const F=cam.flightApi.F;if(F.form!=='ship'||F.landed){const t=$('#toast');t.textContent={tg:'Аввал ба киштӣ савор шавед ва парвоз кунед',uz:'Avval kemaga chiqib, havoga ko\'tariling',ru:'Сначала сядьте в корабль и взлетите'}[getLang()]||'';t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3500);return}cam.flightApi.startAP(TRIBE.lat,TRIBE.lon)}});
 initSky(farScene,sky);updateWorld();S.tgt.copy(B.sun.pos);cam.focus('sun',true);S.dist=S.distGoal=2.4e6*1.15*Math.max(1,.9/(innerWidth/innerHeight));S.pitch=.75;
 let last=performance.now(),fpsA=0,fpsN=0,fps=60;
 const showPerf=/[?&]perf/.test(location.search);if(showPerf)$('#fps').style.opacity=1;
@@ -51,12 +57,12 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=per
   {let dmin=1e300;for(const o of farList){const d=camera.position.distanceTo(o.pos)-o.R;if(d<dmin)dmin=d}
    if(farDirty||dmin<2e10||camera.position.distanceTo(lastFarCam)>Math.max(dmin,1)*2e-4){lastFarCam.copy(camera.position);farDirty=false;cosmicRoot.position.copy(camera.position).multiplyScalar(-1/KFAR);cosmicRoot.scale.setScalar(1/KFAR);cosmicRoot.updateMatrix();farScene.updateMatrixWorld(true)}}
   orbitLines.visible=true;
-  updateLabels();cam.updateHUD(camera);const c1=performance.now();if(showPerf){const T=PERF.t||(PERF.t={w:0,c:0,l:0});T.w=T.w*.9+(q1-q0)*.1;T.c=T.c*.9+(q2-q1)*.1;T.l=T.l*.9+(c1-q2)*.1}renderer.info.reset();renderer.clear();renderer.render(farScene,farCam);renderer.clearDepth();renderer.render(scene,camera);if(S.mode==='fly'){cam.updateHeroPass(camera);renderer.clearDepth();renderer.render(cam.skyScene,cam.heroCam);renderer.render(cam.heroScene,cam.heroCam)}PERF.js=(PERF.js||0)*.9+(c1-c0)*.1;PERF.cpu=PERF.cpu*.9+(performance.now()-c0)*.1;PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles;
+  updateLabels();cam.updateHUD(camera);const c1=performance.now();if(showPerf){const T=PERF.t||(PERF.t={w:0,c:0,l:0});T.w=T.w*.9+(q1-q0)*.1;T.c=T.c*.9+(q2-q1)*.1;T.l=T.l*.9+(c1-q2)*.1}renderer.info.reset();renderer.clear();renderer.render(farScene,farCam);renderer.clearDepth();renderer.render(scene,camera);if(S.mode==='fly'){cam.updateHeroPass(camera);renderer.clearDepth();renderer.render(cam.skyScene,cam.heroCam);renderer.render(cam.heroScene,cam.heroCam)}else updateLife(null);PERF.js=(PERF.js||0)*.9+(c1-c0)*.1;PERF.cpu=PERF.cpu*.9+(performance.now()-c0)*.1;PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles;
   perfTick(now,renderer,resize);
   fpsA+=dt;fpsN++;if(fpsA>1){try{const lg={tg:'tg-TJ',uz:'uz-UZ',ru:'ru-RU'}[getLang()]||'ru-RU';$('#date').textContent=new Date(EPOCH_MS+S.t*1000).toLocaleString(lg,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){}fps=fpsN/fpsA;fpsA=0;fpsN=0;$('#fps').textContent=Math.round(fps)+' fps'+(showPerf?` · js ${PERF.js.toFixed(1)}ms · cpu ${PERF.cpu.toFixed(1)}ms · ${PERF.calls} calls · ${(PERF.tris/1000)|0}k tri · ×${PERF.pr.toFixed(2)}`:'')}
   requestAnimationFrame(frame)}
 function peri(id){const d=B[id].d;S.t=d.hyp?(.5-d.ph/6.2832)*d.vp:-d.ph*d.vp/6.2832;updateWorld();updateWorld();cam.focus(id,true)}
-window.COSMOS={SK,trojRot,orbitLines,earth:E_,keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
+window.COSMOS={LIFE,SK,trojRot,orbitLines,earth:E_,keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
 requestAnimationFrame(frame);
 requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>window.__splashDone&&window.__splashDone(),400)));
 
