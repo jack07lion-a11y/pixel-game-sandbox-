@@ -39,7 +39,7 @@ export function initLab(){if(document.getElementById('lab'))return;
       else if(m==='zg')L.p={mode:'zg',vf:0,vl:0,thrust:0,g:0};else if(m==='jet')L.p={mode:'zg',vf:6,vl:0,thrust:1,g:0};
       render()});
     el.querySelector('#tgo').onclick=()=>{const a=el.querySelector('#ta').value,b2=el.querySelector('#tb').value;L.state=a;ctl.paused=false;setTimeout(()=>{L.state=b2;ctl.paused=false;ctl.t=0;render()},1500);render()};
-    el.querySelector('#lsk').onchange=e=>{if(e.target.checked){const root=V.astro.userData.skel.bones[0];helper=new THREE.SkeletonHelper(root.parent||root);helper.material.depthTest=false;helper.material.linewidth=2;V.astro.add(helper)}else if(helper){helper.removeFromParent();helper=null}}};
+    el.querySelector('#lsk').onchange=e=>{if(e.target.checked){const root=V.astroModel.userData.skel.bones[0];helper=new THREE.SkeletonHelper(root.parent||root);helper.material.depthTest=false;helper.material.linewidth=2;V.astro.add(helper)}else if(helper){helper.removeFromParent();helper=null}}};
   render();
   // такрори пайдарпайҳо
   setInterval(()=>{const c=V.ctl;if(c&&L.loop&&L.state&&SEQS[L.state]&&c.seqDone){c.t=0;c.seqDone=false}},200);

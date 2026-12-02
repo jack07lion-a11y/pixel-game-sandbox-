@@ -4,7 +4,7 @@ import {GLTFLoader} from './lib/GLTFLoader.js';
 import {glowTex} from './bodies.js';
 import {buildAstronaut} from './astronaut.js';
 
-export const V={lab:{},ship:null,astro:null,ctl:null,rig:null,flames:[],ready:false,shipLen:16,astroH:1.8};
+export const V={lab:{},ship:null,astro:new THREE.Group(),astroModel:null,ctl:null,rig:null,flames:[],ready:false,shipLen:16,astroH:1.8};
 const MD=()=>{const a=typeof window!=='undefined'&&window.COSMOS_ASSETS;if(a)return a;const dev=!!document.querySelector('script[type=module]');const b=dev?'./cosmos/models/':'./models/';return{ship:b+'ship.glb',astronaut:b+'astronaut.glb'}};
 
 // ---------- парчами Тоҷикистон: сурх / сафед / сабз (2:3:2), toҷ ва ҳафт ситора ----------
@@ -87,5 +87,10 @@ function attachJet(ctl){const I=ctl.R.bagPack;if(!I)return;const inv=I.Wq.clone(
 export function poseAstro(t,p,dt){const c=V.ctl;if(!c)return;c.update(dt||.016,p);
   if(c.jetFx){const on=c.state==='jet'?p.thrust:0,tt=performance.now()/1000;for(let i=0;i<c.jetFx.length;i++){const f=c.jetFx[i];f.visible=on>.02;if(f.visible)f.scale.set(1,.35+1.1*on*(1+.15*Math.sin(tt*40+i)),1)}}}
 export async function loadVehicles(onProg){const u=MD();const ld=new GLTFLoader();
-  const [s,a]=await Promise.all([ld.loadAsync(u.ship,e=>onProg&&onProg('ship',e)),ld.loadAsync(u.astronaut,e=>onProg&&onProg('astro',e))]);
-  V.ship=buildShip(s);V.astro=buildAstronaut(a,V.astroH);V.ctl=V.astro.userData.ctl;try{attachFlag(V.ctl);attachJet(V.ctl)}catch(e){console.warn('flag/jet',e)}V.ready=true;return V}
+  const s=await ld.loadAsync(u.ship,e=>onProg&&onProg('ship',e));
+  V.ship=buildShip(s);V.ready=true;return V}
+// кайҳоннавард алоҳида ва баъд аз оғоз бор мешавад (хотираи iPhone: пикаи оғозро кам мекунад)
+let astroP=null;
+export function loadAstro(){if(astroP)return astroP;
+  astroP=new GLTFLoader().loadAsync(MD().astronaut).then(a=>{const out=buildAstronaut(a,V.astroH);V.astroModel=out;V.astro.add(out);V.ctl=out.userData.ctl;
+    try{attachFlag(V.ctl);attachJet(V.ctl)}catch(e){console.warn('flag/jet',e)}V.astroReady=true;return V}).catch(e=>{astroP=null;console.error('astronaut',e)});return astroP}

@@ -9,7 +9,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.jpg':'image/jpeg','.pn
  await pg.waitForFunction(()=>COSMOS.earth&&COSMOS.earth.ready,null,{timeout:90000}).catch(()=>{});await pg.evaluate(()=>COSMOS.focus('earth',true));await pg.waitForTimeout(600);
  await pg.evaluate(()=>COSMOS.setMode('fly'));await pg.waitForFunction(()=>document.querySelector('#spv'));await pg.waitForTimeout(4000);
  await pg.evaluate(()=>{const m=COSMOS.B.earth,H=COSMOS.H,F=COSMOS.flight.F;F.landedOnce=true;const a=43*Math.PI/180,b=103*Math.PI/180;const v=H.pos.clone().set(Math.cos(a)*Math.sin(b),Math.sin(a),Math.cos(a)*Math.cos(b)).multiplyScalar(1+1/6371);H.pos.copy(m.spinG.localToWorld(v));const to=m.pos.clone().sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(to.y);F.vel.set(0,0,0);F.thr=0;F.landed=m});
- await pg.waitForTimeout(3000);await pg.evaluate(()=>COSMOS.flight.toggleEva());await pg.waitForTimeout(3500);
+ await pg.waitForTimeout(3000);await pg.evaluate(()=>COSMOS.flight.loadAstro());await pg.waitForFunction(()=>COSMOS.flight.V.ctl,null,{timeout:90000});await pg.evaluate(()=>COSMOS.flight.toggleEva());await pg.waitForTimeout(3500);
  await pg.evaluate(()=>{document.body.classList.add('shot');COSMOS.flight.F.camR=4.2;COSMOS.H.pitch=.12;COSMOS.H.yaw+=Math.PI/2});await pg.waitForTimeout(1500);
  const states=only||await pg.evaluate(()=>window.__astroStates||[]);
  const list=only||(await pg.evaluate(()=>COSMOS.flight.V.ctl&&Object.keys(COSMOS.flight.V.ctl.acts))).concat(['air','land','swim','jet','crouch','kneel','sit_ground','lie','reach','pick_up','carry','push','climb_a','stumble','fall_f','fall_b','fall_s','hit','weak','collapse_a','unconscious','tired','gait']);

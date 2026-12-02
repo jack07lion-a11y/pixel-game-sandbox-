@@ -11,7 +11,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.jpg':'image/jpeg','.pn
  await pg.evaluate(()=>{const m=COSMOS.B.earth,H=COSMOS.H,F=COSMOS.flight.F;F.landedOnce=true;const v=H.pos.clone().set(Math.cos(0.6)*Math.sin(1.2),Math.sin(0.6),Math.cos(0.6)*Math.cos(1.2)).multiplyScalar(1.0006);H.pos.copy(m.spinG.localToWorld(v));const to=m.pos.clone().sub(H.pos).normalize();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(to.y);F.vel.set(0,0,0);F.thr=0;F.landed=m});
  await pg.waitForTimeout(3000);
  console.log('landed',await pg.evaluate(()=>!!COSMOS.flight.F.landed));
- await pg.evaluate(()=>COSMOS.flight.toggleEva());await pg.waitForTimeout(2500);
+ await pg.evaluate(()=>COSMOS.flight.loadAstro());await pg.waitForFunction(()=>COSMOS.flight.V.ctl,null,{timeout:90000});await pg.evaluate(()=>COSMOS.flight.toggleEva());await pg.waitForTimeout(2500);
  await pg.evaluate(D=>{const F=COSMOS.flight.F,H=COSMOS.H,e=F.eva,M=1e-6;const d=e.p.clone().sub(H.pos).normalize();e.p.addScaledVector(d,D*M)},D);await pg.waitForTimeout(1500);
  console.log('btn',await pg.evaluate(()=>{const b=document.getElementById('bEva');return b.style.display+'|'+b.textContent}));await pg.screenshot({path:out+'/ret_0.png'});
  await pg.evaluate(()=>document.getElementById('bEva').click());

@@ -1,0 +1,4 @@
+astronaut.glb: "Animated Astronaut Character in Space Suit Loop" by LasquetiSpice (https://sketchfab.com/LasquetiSpice)
+https://sketchfab.com/3d-models/animated-astronaut-character-in-space-suit-loop-8fe5c8d3365e4d87bb7bc253d53a64e1 — CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Optimized with tools/optimize_glb.mjs (58k→17k triangles, extra UV sets/tangents removed, textures 1024², node names cleaned).
+ship.glb: see HANDOFF.md.

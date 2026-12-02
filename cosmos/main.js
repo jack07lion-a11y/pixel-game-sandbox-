@@ -61,7 +61,7 @@ function peri(id){const d=B[id].d;S.t=d.hyp?(.5-d.ph/6.2832)*d.vp:-d.ph*d.vp/6.2
 if(labOn())setTimeout(initLab,1500);
 window.COSMOS={SK,trojRot,orbitLines,earth:E_,keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
 requestAnimationFrame(frame);
-Promise.race([window.__boot,new Promise(r=>setTimeout(r,12000))]).then(()=>new Promise(r=>setTimeout(r,500))).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>window.__splashDone&&window.__splashDone())));
+Promise.race([window.__boot,new Promise(r=>setTimeout(r,12000))]).then(()=>new Promise(r=>setTimeout(r,500))).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__splashDone&&window.__splashDone();setTimeout(()=>cam.flightApi.loadAstro(),2500)})));
 
 // офлайн: як бор фуроварда мешавад (танҳо нусхаи ҷамъшуда дар http/https)
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!document.querySelector('script[type=module]')){

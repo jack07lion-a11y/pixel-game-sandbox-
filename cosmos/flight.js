@@ -1,7 +1,7 @@
 // Парвоз бо киштӣ, баромадан ба кайҳон (кайҳоннавард), нишастан ва қадам задан, нишонаи роҳ (waypoint), телепорт (warp)
 import * as THREE from 'three';
 import {S,B,list,H,AY,keys,joy} from './state.js';
-import {V,loadVehicles,poseAstro,shipFx} from './vehicles.js';
+import {V,loadVehicles,loadAstro,poseAstro,shipFx} from './vehicles.js';
 import {glowTex} from './bodies.js';
 import {initSurface,updateSurface,hideSurface,atmOf,setLamp,surfaceH,prewarmEarth} from './surface.js';
 import {setVegVisible} from './vegetation.js';
@@ -80,7 +80,7 @@ export function enter(camera){const o=B[S.focus]||B.earth;F.form='ship';F.landed
 export function leave(){{const eo=B.earth;if(eo&&eo.mesh){eo.mesh.visible=true;if(eo.clouds)eo.clouds.visible=true;eo.hideGlobe=false;F.capEarth=false}}musicGate(1);F.cine=null;F.ap=null;sfxEngine(false,.4);document.body.dataset.cine='0';F.flash=0;hideSurface();if(V.ship)V.ship.visible=false;if(V.astro)V.astro.visible=false;$('#fade')&&($('#fade').style.opacity=0);F.warp=null}
 
 export const canExit=()=>H.pos.length()<1e8&&(!!F.landed||!F.nearest||F.dN>F.nearest.R*20);
-export function toggleEva(){if(!V.ready){toast(L(UIX.loading));return}
+export function toggleEva(){if(!V.ready||!V.ctl){loadAstro();toast(L(UIX.loading));return}
   if(F.warp)return;
   if(F.form==='ship'){ // ба берун баромадан
     if(!canExit()){toast(L(UIX.landFirst));return}
@@ -441,7 +441,7 @@ export function hud(camera){
   clampXY();w.style.display='block';w.classList.toggle('edge',edge);w.style.transform=`translate(${px|0}px,${py|0}px)`;wpEl.arr.style.transform=`rotate(${ang}deg)`;
   const nm=L(o.d.n);set('wpn',nm);set('wpd',fmtD(dd))}
 export {dbgSky} from './surface.js';
-export {V};
+export {V,loadAstro};
 
 export function geoName(lat,lon){const o=B.earth;if(!o)return '';const g=geoAt(o,new V3(Math.cos(lat*Math.PI/180)*Math.sin(lon*Math.PI/180),Math.sin(lat*Math.PI/180),Math.cos(lat*Math.PI/180)*Math.cos(lon*Math.PI/180)).multiplyScalar(o.R).add(o.pos),new Q());return(g.water||!g.land?'🌊 ':'')+(g.place?L(g.place):'')}
 export function shipLatLon(){const o=B.earth;if(!o)return null;const sq=spinQ(o,new Q()),v=new V3().copy(F.form==='eva'?F.eva.p:H.pos).sub(o.pos).applyQuaternion(sq.clone().invert()).normalize();return{lat:Math.asin(cl(v.y,-1,1))*180/Math.PI,lon:Math.atan2(v.x,v.z)*180/Math.PI}}

@@ -17,11 +17,11 @@ const D2R=Math.PI/180;
 // ---------- қабатҳои тасвирӣ аз маълумоти воқеӣ (як бор) ----------
 function buildOverlays(){if(ov)return;const w=E.W,h=E.H,N=w*h;ov={};
   const mk=fn=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),id=x.createImageData(w,h);fn(id.data);x.putImageData(id,0,0);return c};
-  const tr=E.trait;
+  const tr=E.trait.map(a=>({length:a.length}));const K=E.traitK;const T=E.trait;
   ov.relief=mk(d=>{for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(E.wat[i])continue;const s=cl((E.dem[i+1]+E.dem[i+w]-E.dem[i-1]-E.dem[i-w])/500,-1,1),j=i*4;if(s>0){d[j]=d[j+1]=d[j+2]=255;d[j+3]=s*70}else{d[j]=6;d[j+1]=8;d[j+2]=22;d[j+3]=-s*120}}});
-  ov.forest=mk(d=>{for(let i=0;i<N;i++){if(E.wat[i])continue;const a=cl((tr[0][i]-.28)*2.4,0,1)*170,j=i*4;d[j]=26;d[j+1]=205;d[j+2]=96;d[j+3]=a}});
-  ov.desert=mk(d=>{for(let i=0;i<N;i++){if(E.wat[i])continue;const a=cl((tr[1][i]-.45)*2.2,0,1)*150,j=i*4;d[j]=255;d[j+1]=196;d[j+2]=64;d[j+3]=a}});
-  ov.snow=mk(d=>{for(let i=0;i<N;i++){if(E.wat[i])continue;const a=cl((tr[2][i]-.35)*2.2,0,1)*170,j=i*4;d[j]=235;d[j+1]=245;d[j+2]=255;d[j+3]=a}});
+  ov.forest=mk(d=>{for(let i=0;i<N;i++){if(E.wat[i])continue;const a=cl((T[0][i]*K-.28)*2.4,0,1)*170,j=i*4;d[j]=26;d[j+1]=205;d[j+2]=96;d[j+3]=a}});
+  ov.desert=mk(d=>{for(let i=0;i<N;i++){if(E.wat[i])continue;const a=cl((T[1][i]*K-.45)*2.2,0,1)*150,j=i*4;d[j]=255;d[j+1]=196;d[j+2]=64;d[j+3]=a}});
+  ov.snow=mk(d=>{for(let i=0;i<N;i++){if(E.wat[i])continue;const a=cl((T[2][i]*K-.35)*2.2,0,1)*170,j=i*4;d[j]=235;d[j+1]=245;d[j+2]=255;d[j+3]=a}});
   ov.water=mk(d=>{for(let i=0;i<N;i++){if(!E.wat[i])continue;const j=i*4;d[j]=20;d[j+1]=110;d[j+2]=255;d[j+3]=70}});
   // дарёҳо: Path2D дар координатаҳои ҷаҳонӣ (тӯл, арз)
   riv=[new Path2D(),new Path2D(),new Path2D()];rlab=[];const byName=new Map();
