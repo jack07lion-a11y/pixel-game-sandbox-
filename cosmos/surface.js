@@ -1,6 +1,7 @@
 // Замин барои сайру гашт (қабати наздик бо дақиқии метр) ва осмони атмосфера. Дар саҳнаи hero кашида мешавад (1 воҳид = 1 метр)
 import * as THREE from 'three';
 import {E,detailGLSL,heightAt} from './earthdata.js';
+import {PT_GLSL} from './lib/terrain/pt_glsl.js';
 
 const RINGS=64,SEGS=96,RMIN=1.5,RMAX_E=4.4e6;
 const GROUND={ // ранги заминҳо: [асосӣ, дуюм, сангрезаҳо]
@@ -94,8 +95,13 @@ float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(
 float fb3(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn3(p);p*=2.03;a*=.5;}return s;}
 float cloudDen(vec3 c,float cov,float lod,float tm){float nz=fb3(c*.00075+vec3(tm*.012,0.,tm*.006));float d=smoothstep(.66-cov*.5,.86-cov*.3,nz);float s=smoothstep(.04,.3,cov+.12);return mix(d,cov,lod)*s;}
 `;
+// Эрозия: fbm-и ҳосилаҳои аналитикӣ (vnoised3-и procedural-terrains); нишебиҳо қуллаҳои ҳамворшударо мемонанд, на шумои оддӣ
+const PTERO=`${PT_GLSL}
+float ptEro(vec2 q){vec3 p=vec3(q,.37);float a=.5,s=0.,nm=0.;vec2 d=vec2(0.);for(int i=0;i<4;i++){vec4 v=vnoised3(p);d+=v.yz;s+=a*v.x/(1.+dot(d,d)*.8);nm+=a;p=p*2.03+vec3(17.1,9.7,3.3);a*=.5;}return s/nm;}
+`;
 const EF=`${ATMO}
 ${CLD}
+${PTERO}
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D tTr,tWat,tCol,tRiv,tRel,tCl;uniform vec3 uL0R,uSun,uUpH,uLP,uLD,uHaze,uE1,uE2,uCamW,uSunPl;uniform float uA,uDay,uT,uLI,uRp,uRa,uRmax;
@@ -108,6 +114,10 @@ void main(){
  vec2 uv=uvOf(uL0R+vPl);vec4 tr=texture2D(tTr,uv);float wt=smoothstep(.4,.6,texture2D(tWat,uv).r);vec3 base=texture2D(tCol,uv).rgb;float rel=texture2D(tRel,uv).r*3060.;
  vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,uUpH)<0.)n=-n;float slope=1.-clamp(dot(n,uUpH),0.,1.);
  vec2 c=vec2(dot(vPl,uE1),dot(vPl,uE2));
+ // микрорельефи эрозионӣ: баландии метрӣ → нормали бамп (бо ҳосилаҳои экран), аз масофа сусттар мешавад
+ float pf0=1.-smoothstep(500.,3500.,vD);float ero=ptEro(c/9.);float ero2=ptEro(c/1.7+vec2(5.3,1.9));
+ {float hb=ero*2.2*pf0+ero2*.4*(1.-smoothstep(25.,180.,vD));vec3 dpx=dFdx(vW),dpy=dFdy(vW);float hx=dFdx(hb),hy=dFdy(hb);vec3 r1=cross(dpy,n),r2=cross(n,dpx);float dt=dot(dpx,r1);
+  vec3 gr=sign(dt)*(hx*r1+hy*r2);vec3 nn=normalize(abs(dt)*n-gr*(1.-wt));n=dot(nn,n)>.55?nn:normalize(mix(n,nn,.5));}
  float big=vn(c*.0009)*.6+vn(c*.006)*.4,mid=vn(c*.07),fine=vn(c*1.9),grit=hh(floor(c*16.));
  float veg=tr.r,sand=tr.g,snow=tr.b,wet=tr.a;
  vec3 soil=vec3(.38,.31,.21),grass=vec3(.30,.44,.15),forest=vec3(.12,.24,.09),sandC=vec3(.82,.69,.43),rock=vec3(.47,.43,.39),snowC=vec3(.95,.97,1.),tund=vec3(.44,.42,.31);
@@ -125,6 +135,7 @@ void main(){
   float dun=sin(dot(c,vec2(.8,.6))/60.+vn(c/350.)*7.)*.5+.5;al*=1.-sand*.14*dun*(1.-smoothstep(3000.,20000.,vD));}
  al=mix(al,base*1.05,.28);
  al*=.84+.2*mid+.1*(big-.5)+.08*(grit-.5)+.06*(fine-.5);
+ al*=.9+.22*(ero-.5)*pf0+.1*(ero2-.5)*(1.-smoothstep(25.,180.,vD));
  al=mix(al,snowC*(.9+.1*mid),clamp(snow,0.,1.));
  // дарё
  float rv=texture2D(tRiv,uv).r;float nR=vn(c*.00022)*.6+vn(c*.0009)*.3+vn(c*.004)*.1;float ridge=abs(nR-.5);float wR=max(.007,1.7*fwidth(nR));float riv=(1.-smoothstep(wR*.55,wR,ridge))*smoothstep(.3,.85,rv)*(1.-wt);
