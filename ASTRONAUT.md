@@ -1,7 +1,7 @@
 # Кайҳоннавард — ҳисобот (модели нав + мошини анимация)
 
 Модел: «Animated Astronaut Character in Space Suit Loop» (LasquetiSpice, CC-BY-4.0) → `cosmos/models/astronaut.glb` (5 МБ; аслӣ 20,7 МБ). Оптимизатсия: `tools/optimize_glb.mjs` (`node optimize_glb.mjs in.glb out.glb 0.3 1024`; 58 312 → 17 490 учбурчак, UV-ҳои иловагӣ ва тангентҳо нест, бофтаҳо 1024², номҳои устухонҳо тоза).
-Бозгашт: Git — шохаи `claude/atmosphere-entry-speed-wjsq39`; аввалин нусхаи пеш аз тағйир — commit `a2…` пеш аз «Кайҳоннавард нав» (`git log`).
+Бозгашт: Git — шохаи `claude/atmosphere-entry-speed-wjsq39`; нусхаи пеш аз тағйир — commit `162f3b9` (`git checkout 162f3b9`).
 
 ## Скелет (аз файли ҳақиқӣ; 91 устухон, меҳвар: X=чап, Y=боло, Z=пеш; поза = T)
 `Root → Center(коса, реша) → { Spine_1 → Spine_2 → Spine_3 → { L/R_Clevicle → L/R_Arm → L/R_Elbow → L/R_Wrist → ангуштон (thumb/index/middle/ring/pinky ×3); L/R_*_segment (устухонҳои печиши даст ×5); wire_1..3; neck → head; necklace_1..4; bagPack → L/R_bagPackHandle; L/R_accessories }, Hip → { L/R_Thigh → L/R_Knee → L/R_Ankle → L/R_Toe → L/R_Toe_End, L/R_Knee_spo } }`.
