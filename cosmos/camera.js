@@ -110,7 +110,7 @@ export function initInput(cv,onTap){
       if(Math.abs(m.d-pinch0)>40&&S.mode!=='look')pinch0=m.d;else pinch0=m.d;mid0=m;return}
     moved+=Math.abs(dx)+Math.abs(dy);
     if(S.mode==='look'){const ay=-dx*.0058,ap=dy*.0058;S.yaw+=ay;S.pitch=cl(S.pitch+ap,-1.5,1.5);S.vyaw=cl(S.vyaw*.5+(ay/dtp)*.5,-9,9);S.vpitch=cl(S.vpitch*.5+(ap/dtp)*.5,-9,9)}
-    else{H.yaw-=dx*.005;H.pitch=cl(H.pitch-dy*.005,-1.5,1.5)}});
+    else{H.yaw+=dx*.005;H.pitch=cl(H.pitch-dy*.005,-1.5,1.5)}});
   const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);
     if(ptr.size===0){dragging=false;if(e.timeStamp-last>120){S.vyaw=S.vpitch=0}lastTs=0;
       if(moved<8&&performance.now()-t0<400){const dbl=performance.now()-lastTap.t<320&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<30;onTap(e.clientX,e.clientY,dbl);lastTap={t:dbl?0:performance.now(),x:e.clientX,y:e.clientY}}}

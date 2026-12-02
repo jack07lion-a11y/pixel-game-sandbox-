@@ -295,14 +295,15 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
     else if(r.ph==='fade'){mv.set(0,0,0);ml=0;const f=$('#fade');if(f)f.style.opacity=Math.min(1,r.t/.55);if(r.t>=.6){boardNow();F.fin=.7;return}}
   }
   if(o){ // замин: вазн + қадам
-    const g=gOf(o),gh=(o===F.geoO?F.geoH:0)*M;let alt=P.distanceTo(o.pos)-o.R-gh;
+    const g=gOf(o);let gh=(o===F.geoO?F.geoH:0)*M;let alt=P.distanceTo(o.pos)-o.R-gh;
     const water=F.water&&o.id==='earth',tt=performance.now()/1000,floor=water?-.55*M+Math.sin(tt*1.4)*.05*M:0;e.water=water;
     const run=!water&&(keys.Shift||ml>.88),sp=retV?retV:(water?1.4:run?5.2:2.1)*ml;e.sp=Math.min(sp,6.5);
     // ҳаракати уфуқӣ
     P.addScaledVector(mv,sp*M*dt);
+    if(o===F.geoO&&o.id==='earth'&&F.geoQ){const nh=surfaceH(o,P,F.geoQ)*M;alt+=gh-nh;gh=nh}   // баландии замин дар ҷои НАВ (то ки «парида» нашавад)
     // амудӣ
     if(keys[' ']&&e.grounded&&!water)jump();
-    e.vu-=g*M*dt;alt+=e.vu*dt;if(alt<=floor){alt=floor;if(e.vu<0)e.vu=0;e.grounded=true}else e.grounded=alt<floor+.02*M;
+    e.vu-=g*M*dt;if(e.grounded&&e.vu>-.5*M&&alt>0&&alt<.7*M&&!water)alt=0;alt+=e.vu*dt;if(alt<=floor){alt=floor;if(e.vu<0)e.vu=0;e.grounded=true}else e.grounded=alt<floor+.02*M;
     _a.copy(P).sub(o.pos).normalize();P.copy(o.pos).addScaledVector(_a,o.R+gh+alt);speedMS=Math.min(sp,6.5);
     if(mv.lengthSq()>1e-6)e.face.lerp(mv,1-Math.exp(-dt*9)).normalize();
   }else{ // бе вазнӣ: аз китфи рокет-чанта
@@ -330,7 +331,7 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
   const cp=Math.cos(pitch),sp=Math.sin(pitch);
   _a.copy(P).addScaledVector(up,1.5*M).addScaledVector(e.hd,-cp*R*M).addScaledVector(up,sp*R*M);
   if(o){ // зери замин нарав
-    const rel=_b.copy(_a).sub(o.pos);const l=rel.length();const gh2=(o===F.geoO?F.geoH:0)*M;if(l<o.R+gh2+.4*M)_a.copy(o.pos).addScaledVector(rel.normalize(),o.R+gh2+.4*M)}
+    const rel=_b.copy(_a).sub(o.pos);const l=rel.length();const gh2=(o===F.geoO?F.geoH:0)*M;if(l<o.R+gh2+1.3*M)_a.copy(o.pos).addScaledVector(rel.normalize(),o.R+gh2+1.3*M)}
   camera.position.copy(_a);camera.up.copy(up);camera.lookAt(_c.copy(P).addScaledVector(up,1.2*M));
   F.speedKms=speedMS/1000;F.alt=o?P.distanceTo(o.pos)-o.R:(best?bd:1e30);
   if(F.landed){const su=upAt(F.landed,H.pos).clone();F.hd.addScaledVector(su,-F.hd.dot(su)).normalize();basis(new V3().crossVectors(F.hd,su).normalize(),su,F.hd.clone().negate(),F.q)}

@@ -1,8 +1,8 @@
 // Замин барои сайру гашт (қабати наздик бо дақиқии метр) ва осмони атмосфера. Дар саҳнаи hero кашида мешавад (1 воҳид = 1 метр)
 import * as THREE from 'three';
-import {E,detailGLSL,heightAt} from './earthdata.js';
+import {E,detailGLSL,heightAt,AMP_K,AMP_MAX} from './earthdata.js';
 
-const RINGS=64,SEGS=96,RMIN=1.5,RMAX_E=4.4e6;
+const RINGS=112,SEGS=180,RMIN=1.5,RMAX_E=4.4e6;
 const GROUND={ // ранги заминҳо: [асосӣ, дуюм, сангрезаҳо]
   moon:[0x8f8c88,0x6c6a67,0xb4b0aa],mercury:[0x938a80,0x6f665e,0xb5aa9d],venus:[0xb8742f,0x8f5522,0xd9a05a],earth:[0x5f8f3e,0x7d9a4c,0xa3835a],
   mars:[0xb4532d,0x8a3a20,0xd48e5c],io:[0xd8c24a,0xb8862a,0xf0e08a],europa:[0xd8d0c0,0xa89a86,0xf2ece0],ganymede:[0x8c8378,0x6a6258,0xb0a698],callisto:[0x5f574f,0x453e38,0x857b70],
@@ -78,14 +78,18 @@ void main(){vec3 d=normalize(vW);float h=dot(d,uUp);
 
 const EV=`#include <common>
 #include <logdepthbuf_pars_vertex>
-uniform vec3 uCenter;uniform mat3 uRot;uniform vec3 uL0R;uniform sampler2D tDem,tRel,tWat;
-varying vec3 vPl;varying vec3 vW;varying float vD;
+uniform vec3 uCenter;uniform mat3 uRot;uniform vec3 uL0R;uniform sampler2D tDem,tRel,tWat;uniform float uInvR;
+varying vec3 vPl;varying vec3 vW;varying float vD;varying vec3 vNl;
 ${detailGLSL()}
 vec2 uvOf(vec3 pa){vec3 d=normalize(pa);return vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.1415927+.5);}
-void main(){vec3 p=position;vec3 vp=uRot*p+uCenter;vPl=vp;vec2 uv=uvOf(uL0R+vp);
+float hgt(vec3 p){vec3 vp=uRot*p+uCenter;vec2 uv=uvOf(uL0R+vp);
  float h=texture2D(tDem,uv).r,rel=texture2D(tRel,uv).r*3060.,wm=smoothstep(.4,.6,texture2D(tWat,uv).r);
- h=mix(h,0.,wm*step(h,25.));float det=(detailN(vp)-.42)*min(rel*.22+3.,400.)*.9*(1.-wm);
- p.y+=h+det;vD=length(position.xz);vec4 wp=modelMatrix*vec4(p,1.);vW=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;
+ h=mix(h,0.,wm*step(h,25.));return h+(detailN(vp)-.42)*min(rel*${AMP_K.toFixed(3)}+3.,${AMP_MAX.toFixed(1)})*.9*(1.-wm);}
+void main(){vec3 p=position;vec3 vp=uRot*p+uCenter;vPl=vp;
+ float h=hgt(p);float r=length(position.xz),eps=.5+.07*r;
+ float gx=(hgt(p+vec3(eps,0.,0.))-h)/eps,gz=(hgt(p+vec3(0.,0.,eps))-h)/eps;   // нормали ҳамвор (аз градиенти баландӣ)
+ vNl=normalize(vec3(-gx+p.x*uInvR,1.,-gz+p.z*uInvR));
+ p.y+=h;vD=r;vec4 wp=modelMatrix*vec4(p,1.);vW=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;
 #include <logdepthbuf_vertex>
 }`;
 const CLD=`
@@ -98,16 +102,19 @@ const EF=`${ATMO}
 ${CLD}
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform sampler2D tTr,tWat,tCol,tRiv,tRel,tCl;uniform vec3 uL0R,uSun,uUpH,uLP,uLD,uHaze,uE1,uE2,uCamW,uSunPl;uniform float uA,uDay,uT,uLI,uRp,uRa,uRmax;
-varying vec3 vPl;varying vec3 vW;varying float vD;
+uniform sampler2D tTr,tWat,tCol,tRiv,tRel,tCl;uniform mat3 uRot,uNrm;uniform vec3 uL0R,uSun,uUpH,uLP,uLD,uHaze,uE1,uE2,uCamW,uSunPl;uniform float uA,uDay,uT,uLI,uRp,uRa,uRmax;
+varying vec3 vPl;varying vec3 vW;varying float vD;varying vec3 vNl;
 vec2 uvOf(vec3 pa){vec3 d=normalize(pa);return vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.1415927+.5);}
 float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
 void main(){
 #include <logdepthbuf_fragment>
  vec2 uv=uvOf(uL0R+vPl);vec4 tr=texture2D(tTr,uv);float wt=smoothstep(.4,.6,texture2D(tWat,uv).r);vec3 base=texture2D(tCol,uv).rgb;float rel=texture2D(tRel,uv).r*3060.;
- vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,uUpH)<0.)n=-n;float slope=1.-clamp(dot(n,uUpH),0.,1.);
  vec2 c=vec2(dot(vPl,uE1),dot(vPl,uE2));
+ vec3 npl=uRot*normalize(vNl);
+ {float e=.35;vec2 q=c*.55;float b0=vn(q+vec2(e,0.))-vn(q-vec2(e,0.)),b1=vn(q+vec2(0.,e))-vn(q-vec2(0.,e));q=c*2.3;float b2=vn(q+vec2(e,0.))-vn(q-vec2(e,0.)),b3=vn(q+vec2(0.,e))-vn(q-vec2(0.,e));
+  float bs=smoothstep(900.,25.,vD)*.55;npl=normalize(npl+(uE1*(b0*.9+b2*.5)+uE2*(b1*.9+b3*.5))*bs);}
+ vec3 n=normalize(uNrm*(npl*uRot));float slope=1.-clamp(dot(n,uUpH),0.,1.);
  float big=vn(c*.0009)*.6+vn(c*.006)*.4,mid=vn(c*.07),fine=vn(c*1.9),grit=hh(floor(c*16.));
  float veg=tr.r,sand=tr.g,snow=tr.b,wet=tr.a;
  vec3 soil=vec3(.38,.31,.21),grass=vec3(.30,.44,.15),forest=vec3(.12,.24,.09),sandC=vec3(.82,.69,.43),rock=vec3(.47,.43,.39),snowC=vec3(.95,.97,1.),tund=vec3(.44,.42,.31);
@@ -125,6 +132,7 @@ void main(){
   float dun=sin(dot(c,vec2(.8,.6))/60.+vn(c/350.)*7.)*.5+.5;al*=1.-sand*.14*dun*(1.-smoothstep(3000.,20000.,vD));}
  al=mix(al,base*1.05,.28);
  al*=.84+.2*mid+.1*(big-.5)+.08*(grit-.5)+.06*(fine-.5);
+ {float nf=1.-smoothstep(40.,260.,vD);float stn=smoothstep(.6,.7,vn(c*3.1));float lt=smoothstep(.68,.78,vn(c*5.3+3.7));al*=1.-.3*stn*nf;al=mix(al,al*1.4,lt*nf*.7);}
  al=mix(al,snowC*(.9+.1*mid),clamp(snow,0.,1.));
  // дарё
  float rv=texture2D(tRiv,uv).r;float nR=vn(c*.00022)*.6+vn(c*.0009)*.3+vn(c*.004)*.1;float ridge=abs(nR-.5);float wR=max(.007,1.7*fwidth(nR));float riv=(1.-smoothstep(wR*.55,wR,ridge))*smoothstep(.3,.85,rv)*(1.-wt);
@@ -134,7 +142,7 @@ void main(){
  vec3 rcol=mix(vec3(.10,.30,.42),vec3(.22,.5,.62),vn(c*.35+vec2(uT*1.2,0.)));
  vec3 col=mix(al,rcol,riv);col=mix(col,wcol,wt);
  float l=max(dot(n,uSun),0.);float lit=.05+.95*smoothstep(0.,.25,l)*uDay;
- vec3 o=col*(lit*(.55+.6*l)+.075);
+ float sdy=smoothstep(-.12,.3,dot(uUpH,uSun));vec3 o=col*(lit*(.55+.6*l)+.075+.24*sdy*(.55+.45*dot(n,uUpH)));
  if(uLI>.001){vec3 tl=vW-uLP;float dl=length(tl);vec3 dn=tl/dl;float cs=dot(dn,uLD);float sp=smoothstep(.62,.92,cs);float att=1./(1.+dl*dl*.00045);float ndl=max(dot(n,-dn),.12);o+=col*vec3(1.,.96,.88)*sp*att*ndl*uLI*2.2;}
  {float mu=max(dot(normalize(uL0R+vPl),uSunPl),.12);vec3 sp=uL0R+vPl+uSunPl*(2800./mu);float cv=texture2D(tCl,uvOf(sp)).r;float cd=cloudDen(sp,cv,smoothstep(8000.,40000.,vD),uT);o*=1.-.34*cd*uDay;}
  vec3 ins,T;atmo(uCamW,normalize(vW),length(vW),uSun,uRp,uRa,8,ins,T);
