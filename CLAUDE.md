@@ -9,3 +9,4 @@
 - PWA/APK (Capacitor + GitHub Actions) keyinroq, faqat u so'raganda.
 
 - Har katta o'zgarishdan keyin `HANDOFF_COSMOS.md` ni yangilab, push qil — shunda yangi sessiya shu yerdan davom etadi.
+- Artifact (nashr qilish): HAMISHA `ARTIFACT_RECIPE.md` dagi tartib bilan (telefon-ekran, bitta ilova belgisi, MB bo'yicha yuklash progressi, logo+nom, iframe). Boshqa repozitoriylarda ham xuddi shunday. `bash tools/artifact/publish.sh`.
