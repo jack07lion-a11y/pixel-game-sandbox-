@@ -13,6 +13,7 @@ import {pickRegion} from './pickx.js';
 import {initZoomHandle} from './zoomhandle.js';
 import {initMap} from './mapui.js';
 import {applyEarthGlobe} from './earthglobe.js';
+import {initLab,labOn} from './astrolab.js';
 import {setLang,getLang} from './i18n.js';
 import {armMusic,cycleMusic,musicLevel,musicTick,musicBase} from './audio.js';
 
@@ -57,9 +58,10 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=per
   fpsA+=dt;fpsN++;if(fpsA>1){try{const lg={tg:'tg-TJ',uz:'uz-UZ',ru:'ru-RU'}[getLang()]||'ru-RU';$('#date').textContent=new Date(EPOCH_MS+S.t*1000).toLocaleString(lg,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){}fps=fpsN/fpsA;fpsA=0;fpsN=0;$('#fps').textContent=Math.round(fps)+' fps'+(showPerf?` · js ${PERF.js.toFixed(1)}ms · cpu ${PERF.cpu.toFixed(1)}ms · ${PERF.calls} calls · ${(PERF.tris/1000)|0}k tri · ×${PERF.pr.toFixed(2)}`:'')}
   requestAnimationFrame(frame)}
 function peri(id){const d=B[id].d;S.t=d.hyp?(.5-d.ph/6.2832)*d.vp:-d.ph*d.vp/6.2832;updateWorld();updateWorld();cam.focus(id,true)}
+if(labOn())setTimeout(initLab,1500);
 window.COSMOS={SK,trojRot,orbitLines,earth:E_,keys:cam.keys,flight:cam.flightApi,peri,scene,farScene,farCam,cosmicRoot,renderer,S,B,list,H,camera,cam,PERF,focus:cam.focus,overview:cam.overview,setMode:cam.setMode,setLang:l=>{setLang(l);applyLang()},get fps(){return fps},ready:true};
 requestAnimationFrame(frame);
-Promise.race([window.__boot,new Promise(r=>setTimeout(r,40000))]).then(()=>new Promise(r=>setTimeout(r,500))).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>window.__splashDone&&window.__splashDone())));
+Promise.race([window.__boot,new Promise(r=>setTimeout(r,12000))]).then(()=>new Promise(r=>setTimeout(r,500))).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>window.__splashDone&&window.__splashDone())));
 
 // офлайн: як бор фуроварда мешавад (танҳо нусхаи ҷамъшуда дар http/https)
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!document.querySelector('script[type=module]')){

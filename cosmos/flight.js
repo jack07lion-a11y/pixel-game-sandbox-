@@ -21,7 +21,7 @@ export const skyScene=new THREE.Scene();initSurface(heroScene,skyScene);initVeg(
 const $=s=>document.querySelector(s);
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const V3=THREE.Vector3,Q=THREE.Quaternion;
-const _a=new V3(),_b=new V3(),_c=new V3(),_sp=new V3(),_ss=new V3(),_q=new Q(),_q2=new Q(),_m=new THREE.Matrix4(),_e=new THREE.Euler(0,0,0,'YXZ');
+const _ea=new V3(),_eb=new V3(),_a=new V3(),_b=new V3(),_c=new V3(),_sp=new V3(),_ss=new V3(),_q=new Q(),_q2=new Q(),_m=new THREE.Matrix4(),_e=new THREE.Euler(0,0,0,'YXZ');
 export const F={form:'ship',thr:0,vel:new V3(),q:new Q(),camQ:new Q(),roll:0,landed:null,hd:new V3(1,0,0),warp:null,wp:null,
   eva:{p:new V3(),v:new V3(),hd:new V3(0,0,-1),face:new V3(0,0,-1),ph:0,gnd:null,sp:0,lastYaw:0,vu:0},spin:new Map(),speedKms:0,dN:0,nearest:null,alt:0,brake:false,camR:6.5,shake:0,aim:0,camRel:new V3(),lo:new V3(),ap:null,cine:null,landedOnce:false,landReq:false,canLand:false,heat:0,camBlend:0,camLast:new V3(),msg:'',msgT:0,flash:0,fade:0};
 let loadStarted=false,loadErr=null;
@@ -282,7 +282,7 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
   const mz=(keys.w?1:0)-(keys.s?1:0)+joy.y,mx=(keys.d?1:0)-(keys.a?1:0)+joy.x,my=(keys.e?1:0)-(keys.q?1:0);
   const right=new V3().crossVectors(e.hd,up).normalize();
   const mv=new V3().addScaledVector(e.hd,mz).addScaledVector(right,mx);let ml=Math.min(1,mv.length());if(mv.lengthSq()>1e-6)mv.normalize();
-  let speedMS=0,retV=0;
+  let speedMS=0,retV=0,tgt0=false;
   if(F.ret){const r=F.ret;r.t+=dt;
     const rto=_b.copy(H.pos).sub(P);if(o)rto.addScaledVector(up,-rto.dot(up));const rd=rto.length()/M;r.dist=rd;
     if(r.ph==='walk'){
@@ -307,7 +307,7 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
     _a.copy(P).sub(o.pos).normalize();P.copy(o.pos).addScaledVector(_a,o.R+gh+alt);speedMS=Math.min(sp,6.5);
     if(mv.lengthSq()>1e-6)e.face.lerp(mv,1-Math.exp(-dt*9)).normalize();
   }else{ // бе вазнӣ: аз китфи рокет-чанта
-    const boost=keys.Shift?9:1,tgt=_a.set(0,0,0).addScaledVector(mv,ml).addScaledVector(up,my).multiplyScalar(6*boost*M);
+    const boost=keys.Shift?9:1,tgt=_a.set(0,0,0).addScaledVector(mv,ml).addScaledVector(up,my).multiplyScalar(6*boost*M);tgt0=tgt.lengthSq()>0;
     if(retV)tgt.copy(mv).multiplyScalar(retV*M);if(tgt.lengthSq()>0)e.v.lerp(tgt,1-Math.exp(-dt*(retV?6:2.6)));else e.v.multiplyScalar(Math.exp(-dt*.25));
     // вазн дар наздикии сайёра (<200 км)
     if(best&&best.d&&landable(best)&&bd<.2){const dd=_b.copy(P).sub(best.pos).normalize();if(tgt.lengthSq()===0)e.v.addScaledVector(dd,-gOf(best)*M*dt)}
@@ -325,7 +325,8 @@ function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.as
     const tiltQ=new Q().setFromAxisAngle(new V3(1,0,0),-1.0*cl(speedMS/6,0,1)*Math.min(1,mv.length()>0?1:0));astro.quaternion.multiply(tiltQ)}
   const wat=!!(o&&e.water),airb=o&&!e.grounded&&!wat;
   e.ph+=wat?dt*(1.2+speedMS*2.2):dt*speedMS*2.7;
-  poseAstro(performance.now()/1000,{mode:zg?'zg':wat?'swim':airb?'air':'walk',sp:o?(wat?e.sp/1.4:e.sp/2.1):0,ph:e.ph,vy:e.vu,lean});
+  {const vv=zg?_ea.copy(e.v).multiplyScalar(1/M):_ea.copy(mv).multiplyScalar(speedMS),gk=(o&&gOf(o))||0,eth=o===F.geoO&&o&&o.id==='earth'&&F.geoQ?(l,f)=>surfaceH(o,_eb.copy(P).addScaledVector(fc,f*M).addScaledVector(rE,-l*M),F.geoQ):null;
+   const lab=V.lab||{};const pp={mode:zg?'zg':wat?'swim':'ground',vf:vv.dot(fc),vl:-vv.dot(rE),vy:zg?vv.dot(up):e.vu/M,grounded:!!e.grounded&&!airb||wat,g:zg?0:gk,thrust:zg?(tgt0?cl(ml,.3,1):0):0,under:false,groundAt:eth,fatigue:lab.fatigue||0,state:lab.state||null,turnOnly:false,carry:!!lab.carry,crouch:lab.crouch||0};if(lab.p)Object.assign(pp,lab.p);poseAstro(performance.now()/1000,pp,dt)}
   // камера
   const pitch=cl(H.pitch,-1.0,1.35);H.pitch=pitch;const R=F.camR;
   const cp=Math.cos(pitch),sp=Math.sin(pitch);
