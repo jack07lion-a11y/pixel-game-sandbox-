@@ -1,7 +1,7 @@
 // Ҷисмҳои коинот: маълумот + ранг/шакли low-poly (Disney-услуби)
 import * as THREE from 'three';
 import {noise,fbm,cl,ss,hx,mx,rng,makeCraters,craterAt,bands} from './noise.js';
-import {sunMaterial,regSun} from './sun.js';
+import {sunMaterial,regSun,prominenceShell} from './sun.js';
 import {isLand,nearLand,DESERTS,MOUNTS} from './earthmap.js';
 
 export const D2R=Math.PI/180;
@@ -138,6 +138,7 @@ export function buildBody(id,dd){
   }
   let mat;if(id==='sun'){mat=regSun(sunMaterial());geo=new THREE.IcosahedronGeometry(1,5)}else mat=toon();
   const mesh=new THREE.Mesh(geo,mat);grp.add(mesh);extra.mesh=mesh;
+  if(id==='sun')grp.add(prominenceShell());
   let ol=null;if(id!=='sun'){ol=outline(geo);grp.add(ol)}
   return {group:grp,mesh,ol,extra};
 }

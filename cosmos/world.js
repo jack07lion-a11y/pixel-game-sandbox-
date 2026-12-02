@@ -126,7 +126,9 @@ for(const o of list){const d=o.d;if(d.type==='region')continue;
     const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),lineMat(0xb8a8ff,.3));o.orbitLine=l;o.parent.anchor.add(l)}}
 // Офтоб: дурахш
 {const s=B.sun,R=s.R;s.sunSp=[];const mk=(c,op,sc)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op}));sp.scale.setScalar(R*sc);sp.userData.base=R*sc;s.body.add(sp);s.sunSp.push(sp);return sp};
-  mk(0xffe2a0,.55,4.2);s.glow2=mk(0xffa040,.28,13);
+  mk(0xffa040,.6,2.5);mk(0xffc880,.4,4.6);s.glow2=mk(0xff8a30,.3,15);
+  const far=(map,c,op,K)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op}));sp.scale.setScalar(R*3);sp.userData.base=R*3;sp.userData.far=K;sp.userData.op=op;s.body.add(sp);s.sunSp.push(sp);return sp};
+  far(glowTex(),0xffa850,.7,.08);s.starRay=far(rayTex(8),0xffd9a0,.5,.26);
   const cor=coronaMesh(R,7);s.body.add(cor);s.sunSp.push(cor);s.rays={material:{rotation:0}}}
 // ---------- камарбандҳо (ҳиссаҳои ҷудогона: нуқтаҳо барои дур, санг барои наздик) ----------
 const KG=[[2.50,.03],[2.82,.02],[2.95,.015],[3.27,.025]]; // холигиҳои Кирквуд (а.в., паҳно)
@@ -210,7 +212,7 @@ export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
     if(o.tier>0&&o.id!==S.focus){const dA=dist/AU,f0=TIER_FULL[o.tier],f1=TIER_DUST[o.tier];let f=Math.min(1,Math.max(0,(f1-dA)/(f1-f0)));f=f*f*(3-2*f);o.dustF=f;af*=(o.tier>=2?.1:.2)+(o.tier>=2?.9:.8)*f;if(o.mesh&&o.mesh.material&&o.mesh.material.color&&Math.abs((o._tint||1)-(.42+.58*f))>.05){o._tint=.42+.58*f;o.mesh.material.color.setScalar(o._tint)}if(t==='dwarf'&&o.orbitLine&&o.orbitLine.visible!==(f>.3))o.orbitLine.visible=f>.3}else o.dustF=1;
     if(o.tier===0&&o.id!=='sun')af*=(window.__pb||1);
     const s=Math.max(1,af*dist/o.R);if(Math.abs(s-o.s)>1e-4*o.s){o.s=s;o.body.scale.setScalar(s);o.body.updateMatrixWorld(true)}
-    if(o.id==='sun'){const cap=2e9/o.s,R=o.R,f0=Math.min(1,Math.max(0,(80*R-dist)/(60*R))),f=f0*f0*(3-2*f0);for(const sp of o.sunSp){const b=sp.userData.base;sp.scale.setScalar(Math.min(b,cap,Math.max(dist*.04,b*f)))}}
+    if(o.id==='sun'){const cap=2e9/o.s,R=o.R,f0=Math.min(1,Math.max(0,(80*R-dist)/(60*R))),f=f0*f0*(3-2*f0);for(const sp of o.sunSp){const b=sp.userData.base,kf=sp.userData.far;if(kf){sp.scale.setScalar(Math.min(cap,Math.max(b,dist*kf)));sp.material.opacity=sp.userData.op*Math.min(1,Math.max(0,(dist/R-8)/30));if(sp===o.starRay)sp.material.rotation=performance.now()/1000*.03}else sp.scale.setScalar(Math.min(b,cap,Math.max(dist*.04,b*f)))}}
     if(o.ol){const px=o.R*s/dist*k;const v=px>9&&!o.hideGlobe;if(o.ol.visible!==v)o.ol.visible=v}
     if(o.mesh&&o.mesh.geometry.attributes.color&&o.id!=='sun'&&(t==='planet'||t==='dwarf'||t==='moon'||t==='asteroid'||t==='hypo'||t==='comet')){ // LOD: аз дур шабакаи сабук
       const g=o.mesh.geometry;if(o.hiGeo===undefined){o.hiGeo=g.attributes.position.count>1500?g:null;

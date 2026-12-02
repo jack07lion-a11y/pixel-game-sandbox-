@@ -49,22 +49,48 @@ export function buildGalaxy(d){const g=new THREE.Group(),r=rng(d.id.length*53+d.
     a.set([x,y,z],i*3);cv.set(c,i*3)}
   const p=pts(a,0xffffff,1.4,.9,cv);g.add(p);g.add(additive(glowTex(),new THREE.Color(col[0],col[1],col[2]),.55,.35));
   g.rotation.x=tilt;g.rotation.y=(d.ly%7)*.9;return g}
+
+// ---------- тасвири спирали Роҳи Шир (тарзи NASA): остинҳо, хатҳои ғубор, бар, булҷ, минтақаҳои гулобии HII ----------
+export const cosmicTicks=[];
+function galaxyTex(arms,k,bar){const N=1024,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),id=g.createImageData(N,N),d=id.data,R=55000,r0=rng(77);
+  const wrapA=a=>{a=a%6.28318;return a<-3.14159?a+6.28318:a>3.14159?a-6.28318:a};
+  const cb=Math.cos(bar),sb=Math.sin(bar);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x/(N-1))*2-1,v=1-(y/(N-1))*2,r=Math.hypot(u,v),o=(y*N+x)*4;if(r>1){d[o+3]=255;continue}
+    const th=Math.atan2(v,u),rl=Math.max(r*R,1200);let arm=0,dust=0;
+    for(let a=0;a<4;a++){const ph=arms[a]+k*Math.log(rl/3000),dp=wrapA(th-ph),sg=.2+r*.16;arm+=Math.exp(-dp*dp/(2*sg*sg));const dd=wrapA(th-ph+.2+.1*r);dust+=Math.exp(-dd*dd/(2*(sg*.55)*(sg*.55)))}
+    const disk=Math.exp(-r*2.7),rim=1-Math.pow(r,5);
+    const bx=(u*cb+v*sb)/.30,by=(-u*sb+v*cb)/.075,barI=Math.exp(-(bx*bx+by*by)*1.1),bul=Math.exp(-r*r/.012);
+    let I=(.16+1.1*arm*(.35+.65*disk))*disk*rim*1.55;I*=1-.55*Math.min(1,dust)*(r>.1?1:0);
+    const inner=Math.min(1,Math.exp(-r*4));
+    let R_=.34+.62*inner,G_=.55+.36*inner,B_=1.0-.30*inner;               // кабуд (канор) → хокистарӣ-зард (марказ)
+    R_*=I;G_*=I;B_*=I;
+    const warm=barI*1.25+bul*1.3;R_+=1.0*warm;G_+=.80*warm;B_+=.45*warm;
+    const sp=(Math.sin(r*60)+1)*.01*disk;R_+=sp;G_+=sp;B_+=sp;
+    d[o]=Math.min(255,R_*255);d[o+1]=Math.min(255,G_*255);d[o+2]=Math.min(255,B_*255);d[o+3]=255}
+  g.putImageData(id,0,0);g.globalCompositeOperation='lighter';
+  // минтақаҳои гулобии HII ва ситораҳои ҷавони кабуд бар остинҳо
+  for(let i=0;i<1400;i++){const a=(r0()*4)|0,rl=3500+Math.pow(r0(),.7)*48000,ph=arms[a]+k*Math.log(rl/3000)+gauss(r0)*.1,r=rl/R,x=(Math.cos(ph)*r*.5+.5)*N,y=(.5-Math.sin(ph)*r*.5)*N;
+    const big=r0()<.12,rad=big?2.6+r0()*2.5:.8+r0()*1.4;g.fillStyle=r0()<.55?`rgba(255,90,110,${.22+r0()*.35})`:`rgba(190,220,255,${.3+r0()*.5})`;g.beginPath();g.arc(x,y,rad,0,6.3);g.fill()}
+  for(let i=0;i<7000;i++){const rr=Math.pow(r0(),.6)*.98,th=r0()*6.283,x=(Math.cos(th)*rr*.5+.5)*N,y=(.5-Math.sin(th)*rr*.5)*N;g.fillStyle=`rgba(255,255,255,${.08+r0()*.3})`;g.fillRect(x,y,1,1)}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;return t}
 // ---------- Роҳи Шир ----------
 export function buildMilkyWay(){const root=new THREE.Group(),r=rng(2026),k=4.4,R=52000,arms=[300,30,120,210].map(a=>a*Math.PI/180);
   const mk=(n,fn,size,op)=>{const a=new Float32Array(n*3),cv=new Float32Array(n*3);for(let i=0;i<n;i++){const q=fn(i);a.set([q[0]*LY,q[1]*LY,q[2]*LY],i*3);cv.set(q[3],i*3)}return pts(a,0xffffff,size,op,cv)};
-  const bar=27*Math.PI/180;
+  const bar=27*Math.PI/180;const spin=new THREE.Group();root.add(spin);
   // булҷ ва бар
-  root.add(mk(26000,()=>{const t=r(),bx=gauss(r)*(t<.5?3500:1700),by=gauss(r)*(t<.5?1000:1700),bz=gauss(r)*(t<.5?700:1300),c=Math.cos(-bar),s=Math.sin(-bar);return[bx*c-by*s,bx*s+by*c,bz,[1,.72+r()*.2,.4+r()*.25]]},1.6,.9));
+  spin.add(mk(26000,()=>{const t=r(),bx=gauss(r)*(t<.5?3500:1700),by=gauss(r)*(t<.5?1000:1700),bz=gauss(r)*(t<.5?700:1300),c=Math.cos(-bar),s=Math.sin(-bar);return[bx*c-by*s,bx*s+by*c,bz,[1,.72+r()*.2,.4+r()*.25]]},1.4,.22));
   // диск ва остинҳо
-  root.add(mk(70000,()=>{let rad=-12000*Math.log(1-r()*(1-Math.exp(-R/12000)));rad=Math.max(rad,2500);let ph;const young=r();
+  spin.add(mk(70000,()=>{let rad=-12000*Math.log(1-r()*(1-Math.exp(-R/12000)));rad=Math.max(rad,2500);let ph;const young=r();
     if(r()<.68){const arm=arms[(r()*4)|0];ph=arm+k*Math.log(rad/3000)+gauss(r)*(.18+rad/110000)}else ph=r()*6.2832;
-    const z=gauss(r)*(350+rad*.012),c=young<.55&&true?[.7+r()*.3,.8+r()*.2,1]:[1,.86+r()*.1,.65+r()*.2];return[Math.cos(ph)*rad,Math.sin(ph)*rad,z,c]},1.3,.85));
+    const z=gauss(r)*(350+rad*.012),c=young<.55&&true?[.7+r()*.3,.8+r()*.2,1]:[1,.86+r()*.1,.65+r()*.2];return[Math.cos(ph)*rad,Math.sin(ph)*rad,z,c]},1.2,.28));
   // ҳалоӣ (сарду ширкатӣ)
-  root.add(mk(5500,()=>{const u=r()*2-1,t=r()*6.2832,q=Math.sqrt(1-u*u),rad=3000+Math.pow(r(),1.8)*70000;return[q*Math.cos(t)*rad,q*Math.sin(t)*rad,u*rad,[1,.7,.5]]},1.2,.5));
+  spin.add(mk(5500,()=>{const u=r()*2-1,t=r()*6.2832,q=Math.sqrt(1-u*u),rad=3000+Math.pow(r(),1.8)*70000;return[q*Math.cos(t)*rad,q*Math.sin(t)*rad,u*rad,[1,.7,.5]]},1.1,.18));
   // ғубори рӯшан (ҳаво): нуқтаҳои калон ва нимшаффоф дар остинҳо
-  const haze=mk(9000,()=>{const rad=-12000*Math.log(1-r()*.97),arm=arms[(r()*4)|0],ph=arm+k*Math.log(Math.max(rad,3000)/3000)+gauss(r)*.2;return[Math.cos(ph)*rad,Math.sin(ph)*rad,gauss(r)*300,[.35,.4,.7]]},14,.06);haze.material.map=glowTex();root.add(haze);
+  const haze=mk(9000,()=>{const rad=-12000*Math.log(1-r()*.97),arm=arms[(r()*4)|0],ph=arm+k*Math.log(Math.max(rad,3000)/3000)+gauss(r)*.2;return[Math.cos(ph)*rad,Math.sin(ph)*rad,gauss(r)*300,[.35,.4,.7]]},14,.06);haze.material.map=glowTex();spin.add(haze);
   // маркази дурахшон
-  const core=additive(glowTex(),0xffd9a0,.9,5000*LY*2);root.add(core);
+  const core=additive(glowTex(),0xffd9a0,.35,5000*LY*2);root.add(core);
+  {const disc=new THREE.Mesh(new THREE.PlaneGeometry(2*R*LY*.99,2*R*LY*.99),new THREE.MeshBasicMaterial({map:galaxyTex(arms,k,bar),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,opacity:.95}));disc.frustumCulled=false;disc.renderOrder=-1;spin.add(disc);
+   cosmicTicks.push(t=>{spin.rotation.z=t*.006})}
   const b=GBASIS,m=new THREE.Matrix4().makeBasis(new THREE.Vector3(...b.x),new THREE.Vector3(...b.y),new THREE.Vector3(...b.z));root.quaternion.setFromRotationMatrix(m);root.position.set(GC[0],GC[1],GC[2]);return root}
 // торҳои кайҳонӣ (филаментҳо)
 export function buildCosmicWeb(){const r=rng(4040),N=70000,a=new Float32Array(N*3),cv=new Float32Array(N*3),RU=46e9*LY,nodes=[];
