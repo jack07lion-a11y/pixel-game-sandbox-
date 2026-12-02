@@ -138,7 +138,7 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
   const HOV=25*M,lnd=best&&landable(best),gH=(F.geoO===best?F.geoH:0)*M,ground=best?Math.max(bd-gH,0):1e30;F.alt=best?ground:1e30;
   const A=best&&atmOf(best.id),hm=ground/M;
   let want=vKms(F.thr)/1000;let cap=Math.min(1.6*Math.max(ground-1*M,.5*M),C_U);
-  let vAtm=1e9;if(A&&hm<A.h){vAtm=(.012+7.5*Math.pow(hm/A.h,1.6))/1000;cap=Math.min(cap,vAtm)}      // кашиши атмосфера: суръат аз баландӣ вобаста
+  let vAtm=1e9;if(A&&hm<A.h){vAtm=(100+300*Math.pow(hm/A.h,1.6))/1000;cap=Math.min(cap,vAtm)}      // кашиши атмосфера: суръат аз баландӣ вобаста
   F.brake=want>cap*1.02&&!!best;want=Math.min(want,cap);
   if(W&&W.ph==='charge'||land)want=0;
   F.canLand=false;
@@ -216,7 +216,7 @@ function apStep(dt,o,steerX,steerY){const a=F.ap,sq=spinQ(o,new Q()),inv=_qi.cop
   const bw=a.d0>0?cl((a.d0-d)/Math.max(Math.min(a.d0*.45,a.hc*6),1),0,1):1;
   const prof=25+(a.hc-25)*sm01(d/Math.max(a.hc*8,1)),alt=a.A0*(1-sm01(bw))+prof*sm01(bw);   // m
   // суръат: аз газ (ё ба сарбаста), кашиши атмосфера, ва ором шудан дар наздикӣ
-  const vUser=F.thr>.003?vKms(F.thr)/1000:a.vmax,hmAlt=alt,Aa=atmOf(o.id);let vAtm=Aa&&hmAlt<Aa.h?(.012+7.5*Math.pow(hmAlt/Aa.h,1.6))/1000:1e9;
+  const vUser=F.thr>.003?vKms(F.thr)/1000:a.vmax,hmAlt=alt,Aa=atmOf(o.id);let vAtm=Aa&&hmAlt<Aa.h?(100+300*Math.pow(hmAlt/Aa.h,1.6))/1000:1e9;
   const v=Math.min(vUser,a.vmax*2,Math.max(vAtm,.45*d*M+3*M),C_U);
   const step=Math.min(th,v*dt/(o.R+alt*M));a.dbg={d:Math.round(d),alt:Math.round(alt),v:+(v*1000).toFixed(3),vAtm:+(vAtm*1000).toFixed(3),th};
   if(th>1e-9){_ax.crossVectors(_u,_tg);if(_ax.lengthSq()<1e-18)_ax.set(0,1,0).cross(_u);_ax.normalize();_u.applyAxisAngle(_ax,step)}
