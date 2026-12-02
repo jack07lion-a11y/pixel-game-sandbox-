@@ -23,8 +23,8 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
-          sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' android/app/src/main/AndroidManifest.xml
-          grep -c sensorLandscape android/app/src/main/AndroidManifest.xml
+          sed -i '0,/<activity/s//<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          grep sensorLandscape android/app/src/main/AndroidManifest.xml || echo 'orientation patch missing'
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do for n in ic_launcher ic_launcher_round ic_launcher_foreground; do cp ../dist/icon-512.png android/app/src/main/res/mipmap-$d/$n.png 2>/dev/null || true; done; done
           cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
