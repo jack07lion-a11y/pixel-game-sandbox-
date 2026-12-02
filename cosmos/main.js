@@ -31,7 +31,7 @@ scene.add(camera);initUI(camera);armMusic();cam.initHUD();sfxArm();initZoomHandl
  const pl=(c,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
  pl(new THREE.Color(1,.95,.85).multiplyScalar(14),6,8,5,7,7);pl(new THREE.Color(.35,.5,1).multiplyScalar(2.2),-8,2,-4,9,9);pl(new THREE.Color(.8,.5,.4).multiplyScalar(1.2),0,-9,3,12,6);pl(new THREE.Color(.5,.6,.9).multiplyScalar(1),0,9,-7,12,6);
  cam.heroScene.environment=pm.fromScene(es,.03).texture;cam.heroScene.environmentIntensity=.55;pm.dispose()}
-setTimeout(()=>cam.preload(),1500);setTimeout(()=>loadEarth().then(()=>{applyEarthGlobe(B.earth);cam.prewarm(renderer)}),900);
+setTimeout(()=>cam.preload(),1500);setTimeout(()=>loadEarth().then(()=>applyEarthGlobe(B.earth)).then(()=>cam.prewarm(renderer)),900);
 const snd=$('#snd'),icon=()=>{snd.innerHTML=ICON.snd[musicLevel()]};icon();snd.onclick=()=>{cycleMusic();icon()};
 cam.initInput(cv,(x,y,dbl)=>{const o=pick(x,y);
   if(o){if(dbl&&S.focus===o.id)cam.zoom(.4);else cam.focus(o.id)}

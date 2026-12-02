@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 export const E={ready:false,W:2048,H:1024,col:null,wat:null,dem:null,rel:null,trait:null,tex:{},err:null};
 const dev=()=>!!document.querySelector('script[type=module]');
-const urls=()=>{const a=typeof window!=='undefined'&&window.COSMOS_ASSETS&&window.COSMOS_ASSETS.earth;if(a)return a;const b=dev()?'./cosmos/earth/':'./earth/';return{color:b+'color.jpg',water:b+'water.jpg',dem:b+'dem.jpg',clouds:b+'clouds.png',rivers:b+'rivers.json',sats:b+'sats.json'}};
+const urls=()=>{const a=typeof window!=='undefined'&&window.COSMOS_ASSETS&&window.COSMOS_ASSETS.earth;if(a)return a;const b=dev()?'./cosmos/earth/':'./earth/';return{color:b+'color.jpg',water:b+'water.jpg',dem:b+'dem.jpg',clouds:b+'clouds.png',rivers:b+'rivers.json',sats:b+'sats.json',gday:b+'gday.jpg',gnight:b+'gnight.jpg',gcloud:b+'gcloud.png'}};
+export const earthUrls=()=>urls();
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('img '+u));i.src=u});
 const px=(img,W,H)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,W,H);return g.getImageData(0,0,W,H).data};
 const D2R=Math.PI/180;

@@ -35,3 +35,4 @@ state/world/camera(update,cine)/flight(киштӣ,EVA,AP,кино,warp,HUD)/surf
 6. Қутти APK: debug; барои Play Store имзо лозим; нишона дар APK ҳоло стандартӣ.
 
 - (2026-12-02) Кашиши атмосфера: суръати воридшавӣ 100–400 км/с (пештар 12 м/с–7,5 км/с); дар наздикии замин суръатро танҳо масофа то замин (1,6/с) маҳдуд мекунад → фуромадан тез, нишастан осон. Санҷиш: `DIST=1 node tests/cosmos_dive.js`.
+- (2026-12-02) Глобуси Замин: ба ҷои low-poly — модели «Earth» (AirStudios, CC-BY-4.0): бофтаҳои `cosmos/earth/gday.jpg|gnight.jpg|gcloud.png` (бо `CREDITS.txt`) дар кураи ҳамвор (128×64): ранги рӯз, чароғҳои шаби шаҳрҳо (фақат тарафи торик), абри воқеӣ, нури офтоб дар уқёнус (маска water.jpg), канори кабуди Рэлей. GLB-и 20 МБ лозим нест (3 кура). Рельеф/нишастан/растанӣ — низоми пештара. Санҷиш: `node tests/cosmos_globe.js`. Дар Artifact: файлҳои `earth_gday.jpg|earth_gnight.jpg|earth_gcloud.png` + `EF` дар shell.

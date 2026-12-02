@@ -1,15 +1,24 @@
-// Глобуси Замин аз тасвири воқеии NASA + рельефи DEM (пас аз бор шудани маълумот ҷойгузин мешавад)
+// Глобуси Замин: модели «Earth» (AirStudios, Sketchfab, CC-BY-4.0) — ранги рӯз, чароғҳои шаб (шаҳрҳо), қабати абр.
+// Геометрияи GLB (3 кура, 20 МБ) лозим нест: бофтаҳо ба кураи ҳамвори худамон ҷойгир мешаванд; қисми поёнӣ (рельеф, нишастан) аз низоми худамон.
 import * as THREE from 'three';
-import {lowPoly,outline} from './bodies.js';
-import {E,colAt,demAt,isWater,traitAt} from './earthdata.js';
-const D2R=Math.PI/180,cl=(x,a,b)=>x<a?a:x>b?b:x;
-export function applyEarthGlobe(o){if(!E.ready||!o||!o.mesh)return;
-  const colF=d=>{const la=d.lat/D2R,lo=d.lon/D2R;let c=colAt(la,lo);
-    // каме сердтар ва равшантар барои сабки мултфилмӣ (low-poly)
-    const l=(c[0]+c[1]+c[2])/3;c=[cl(l+(c[0]-l)*1.28,0,1),cl(l+(c[1]-l)*1.28,0,1),cl(l+(c[2]-l)*1.25,0,1)];if(isWater(la,lo)){const t=.5;c=[c[0]*(1-t)+.17*t,c[1]*(1-t)+.43*t,c[2]*(1-t)+.8*t]}return[c[0]*1.05,c[1]*1.05,c[2]*1.05]};
-  const dispF=d=>{const la=d.lat/D2R,lo=d.lon/D2R;if(isWater(la,lo))return 0;return demAt(la,lo)/6371000*9};
-  const geo=lowPoly(34,colF,dispF,3);o.mesh.geometry=geo;o.hiGeo=geo;o._small=false;
-  if(o.ol){o.ol.geometry=geo}
-  if(o.clouds&&E.tex.cloud){const ct=E.tex.cloud.clone();ct.offset.set(.25,0);ct.needsUpdate=true;o.clouds.geometry.dispose();o.clouds.geometry=new THREE.SphereGeometry(1,72,44);
-    o.clouds.material=new THREE.MeshBasicMaterial({color:0xffffff,alphaMap:ct,transparent:true,opacity:.92,depthWrite:false});o.clouds.scale.setScalar(o.R*1.012)}
-  o.globeReal=true}
+import {E,earthUrls} from './earthdata.js';
+let _p=null;
+const load=(L,u,cs)=>new Promise((ok,no)=>L.load(u,t=>{t.colorSpace=cs;t.wrapS=THREE.RepeatWrapping;t.offset.set(.25,0);t.anisotropy=4;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;ok(t)},undefined,no));
+export function applyEarthGlobe(o){if(_p||!E.ready||!o||!o.mesh)return _p||Promise.resolve();
+  const u=earthUrls();if(!u.gday)return Promise.resolve();
+  _p=(async()=>{const L=new THREE.TextureLoader();
+    const [day,night,cloud,wat]=await Promise.all([load(L,u.gday,THREE.SRGBColorSpace),load(L,u.gnight,THREE.SRGBColorSpace),load(L,u.gcloud,THREE.NoColorSpace),load(L,u.water,THREE.NoColorSpace)]);
+    const mat=new THREE.MeshStandardMaterial({map:day,emissive:0xffffff,emissiveMap:night,emissiveIntensity:1.6,roughness:.8,metalness:.05});
+    mat.onBeforeCompile=sh=>{sh.uniforms.tWat={value:wat};
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tWat;')
+       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.82,.3,texture2D(tWat,vMapUv).r);')
+       // чароғҳои шаб фақат дар тарафи торик; канори кабуд (Рэлей) бо нури офтоб
+       .replace('vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;','float dl=dot(reflectedLight.directDiffuse,vec3(.333));float nk=1.-smoothstep(.01,.2,dl);float rimv=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance*nk + vec3(.25,.45,.9)*rimv*(.15+.6*smoothstep(0.,.4,dl));')};
+    mat.customProgramCacheKey=()=>'earthglobe';
+    const geo=new THREE.SphereGeometry(1,128,64);
+    o.mesh.geometry=geo;o.mesh.material=mat;o.hiGeo=null;o._small=false;
+    if(o.ol){o.ol.parent&&o.ol.parent.remove(o.ol);o.ol=null}   // контури мултфилмӣ барои глобуси воқеӣ лозим нест
+    if(o.clouds){o.clouds.geometry.dispose();o.clouds.geometry=new THREE.SphereGeometry(1,96,48);
+      o.clouds.material=new THREE.MeshStandardMaterial({color:0xffffff,alphaMap:cloud,transparent:true,opacity:.95,roughness:1,metalness:0,depthWrite:false});o.clouds.scale.setScalar(o.R*1.006)}
+    o.globeReal=true})().catch(e=>{_p=null;console.warn('earth globe',e)});
+  return _p}
