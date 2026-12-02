@@ -1,6 +1,6 @@
 // Замин: маълумоти воқеӣ — тасвири NASA (ранг), DEM (баландӣ), дарёҳо (Natural Earth). Онҳо як маротиба бор мешаванд.
 import * as THREE from 'three';
-export const E={traitK:1,watK:1,ready:false,W:2048,H:1024,col:null,wat:null,dem:null,rel:null,trait:null,tex:{},err:null};
+export const E={traitK:1,watK:1,relK:1,ready:false,W:2048,H:1024,col:null,wat:null,dem:null,rel:null,trait:null,tex:{},err:null};
 const dev=()=>!!document.querySelector('script[type=module]');
 const urls=()=>{const a=typeof window!=='undefined'&&window.COSMOS_ASSETS&&window.COSMOS_ASSETS.earth;if(a)return a;const b=dev()?'./cosmos/earth/':'./earth/';return{color:b+'color.jpg',water:b+'water.jpg',dem:b+'dem.jpg',clouds:b+'clouds.png',rivers:b+'rivers.json',sats:b+'sats.json',gday:b+'gday.jpg',gnight:b+'gnight.jpg',gcloud:b+'gcloud.png'}};
 export const earthUrls=()=>urls();
@@ -20,11 +20,14 @@ function bil(arr,lat,lon,W,H,north){const u=((lon+180)/360)*W-.5,v=north?((90-la
   const wx=i=>((i%W)+W)%W,cy=j=>j<0?0:j>=H?H-1:j;const x1=wx(x0+1);x0=wx(x0);const y1=cy(y0+1);y0=cy(y0);
   return(arr[y0*W+x0]*(1-fx)+arr[y0*W+x1]*fx)*(1-fy)+(arr[y1*W+x0]*(1-fx)+arr[y1*W+x1]*fx)*fy}
 export const demAt=(lat,lon)=>E.ready?bil(E.dem,lat,lon,E.W,E.H,true):0;
-export const relAt=(lat,lon)=>E.ready?bil(E.rel,lat,lon,E.W,E.H,true):0;
+export const relAt=(lat,lon)=>E.ready?bil(E.rel,lat,lon,E.W,E.H,true)*E.relK:0;
 export const isWater=(lat,lon)=>E.ready?bil(E.wat,lat,lon,E.W,E.H,true)*E.watK>.5:false;
 export const traitAt=(lat,lon)=>E.ready?[0,1,2,3].map(c=>bil(E.trait[c],lat,lon,E.W,E.H,true)*E.traitK):[0,0,0,0];
 export const colAt=(lat,lon)=>{if(!E.ready)return[.3,.4,.5];const W=E.W,H=E.H,u=((lon+180)/360)*W,v=((90-lat)/180)*H,x=Math.min(W-1,Math.max(0,Math.floor(u))),y=Math.min(H-1,Math.max(0,Math.floor(v))),i=(y*W+x)*4;return[E.col[i]/255,E.col[i+1]/255,E.col[i+2]/255]};
-export const heightAt=(lat,lon,x,y,z)=>{const h=demAt(lat,lon);if(isWater(lat,lon)&&h<20)return 0;return h+reliefToAmp(relAt(lat,lon))*(detailJS(x,y,z)-.42)*.9};
+// ҳамон формулаи шейдер (surface.js hgt): wm = smoothstep(.4,.6,маска-и об), h → 0 дар об, детал × (1−wm)
+const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+export const heightAt=(lat,lon,x,y,z)=>{let h=demAt(lat,lon);const wm=sstep(.4,.6,bil(E.wat,lat,lon,E.W,E.H,true)*E.watK);if(h<=25)h*=1-wm;
+  return h+reliefToAmp(relAt(lat,lon))*(detailJS(x,y,z)-.42)*.9*(1-wm)};
 
 const tick=()=>new Promise(r=>setTimeout(r,0));let _t0=0;const slice=async()=>{if(performance.now()-_t0>5){await tick();_t0=performance.now()}};
 let _p=null;
@@ -75,7 +78,10 @@ export function loadEarth(){if(_p)return _p;const u=urls();
      const clt=new THREE.CanvasTexture(cli);clt.wrapS=THREE.RepeatWrapping;clt.colorSpace=THREE.NoColorSpace;E.tex.cloud=clt}
     // хотира: массивҳои CPU-ро ба навъҳои хурд мегузаронем (Float32 → Uint8/Uint16) — ~40 МБ камтар (iPhone)
     {const u8=a=>{const o=new Uint8Array(a.length);for(let i=0;i<a.length;i++)o[i]=a[i]*255+.5;return o},u16=a=>{const o=new Uint16Array(a.length);for(let i=0;i<a.length;i++)o[i]=Math.min(65535,a[i]+.5);return o};
-     E.trait=E.trait.map(u8);E.traitK=1/255;E.wat=u8(E.wat);E.watK=1/255;E.dem=u16(E.dem);E.rel=u16(E.rel)}
+     E.trait=E.trait.map(u8);E.traitK=1/255;E.wat=u8(E.wat);E.watK=1/255;
+     // баландӣ ва релеф: айнан ҳамон қиматҳое, ки GPU мебинад (half-float ва Uint8/12) → кайҳоннавард ба замин «нарафта» мемонад
+     const hf=THREE.DataUtils;for(let i=0;i<E.dem.length;i++)E.dem[i]=hf.fromHalfFloat(hf.toHalfFloat(E.dem[i]));
+     const r8=new Uint8Array(E.rel.length);for(let i=0;i<r8.length;i++)r8[i]=Math.min(255,E.rel[i]/12);E.rel=r8;E.relK=12;void u16}
     E.ready=true;return E})().catch(e=>{E.err=e;console.error('earth data',e);return E});
   return _p}
 

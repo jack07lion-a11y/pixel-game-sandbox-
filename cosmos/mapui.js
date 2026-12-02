@@ -1,18 +1,18 @@
 // Харитаи Замин: кашиш/калон-хурд кардан (pinch, чарх), қабатҳо (ҷангал, биёбон, дарё, қабила, динозавр, сирр…), ном аз рӯи миқёс.
 // Нуқтаро ламс кунед → корти маълумот → тугмаи «Парвоз» (тасдиқ) → автопилот. Ҳангоми кушода будан бозӣ таваққуф мекунад.
 import {S} from './state.js';
-import {E,isWater,demAt,traitAt} from './earthdata.js';
+import {E,isWater,demAt,relAt,traitAt} from './earthdata.js';
 import {L,fmt} from './i18n.js';
 import * as fl from './flight.js';
-import {CATS,POIS} from './mappois.js';
+import {CATS,POIS,TERR} from './mappois.js';
 const $=s=>document.querySelector(s);const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const T={title:'Харитаи Замин|Yer xaritasi|Карта Земли',fly:'Парвоз ба ин ҷо|Shu yerga parvoz|Лететь сюда',no:'Бекор|Bekor|Отмена',hint:'Кашед · ду ангушт — масштаб · нуқтаро ламс кунед|Suring · ikki barmoq — masshtab · nuqtani bosing|Тяните · два пальца — масштаб · нажмите на точку',
  km:'км',away:'аз шумо|sizdan|от вас',you:'Шумо|Siz|Вы',terr:{water:'Об|Suv|Вода',forest:'Ҷангал|O\'rmon|Лес',desert:'Биёбон|Cho\'l|Пустыня',snow:'Барф ва ях|Qor va muz|Снег и лёд',land:'Хушкӣ|Quruqlik|Суша'},alt:'баландӣ|balandlik|высота',m:'м|m|м',point:'Нуқтаи интихобшуда|Tanlangan nuqta|Выбранная точка'};
-const LAY=[['forest','forest'],['mountain','mountain'],['desert','desert'],['sea','sea'],['river','river'],['people','people'],['creature','creature'],['dino','dino'],['mystery','mystery'],['city','city'],['country','country']];
+const LAY=[['terrain','terrain'],['forest','forest'],['mountain','mountain'],['desert','desert'],['sea','sea'],['river','river'],['people','people'],['creature','creature'],['dino','dino'],['mystery','mystery'],['city','city'],['country','country']];
 let wasPaused=false,cv,g,img=null,open=false,sel=null,raf=0,W=0,H=0,dpr=1,hits=[],ov=null,riv=null,rlab=null,saved=null;
 const v={lon:0,lat:20,k:3};let kmin=1;const KMAX=70;
 try{saved=JSON.parse(localStorage.getItem('cosmosMapLayers')||'null')}catch(e){}
-const on=new Set(saved||LAY.map(l=>l[0]));
+const on=new Set(saved?saved.concat(saved.includes('terrain')||localStorage.getItem('cosmosTerr')?[]:['terrain']):LAY.map(l=>l[0]));try{localStorage.setItem('cosmosTerr','1')}catch(e){}
 const D2R=Math.PI/180;
 // ---------- қабатҳои тасвирӣ аз маълумоти воқеӣ (як бор) ----------
 function buildOverlays(){if(ov)return;const w=E.W,h=E.H,N=w*h;ov={};
@@ -22,6 +22,7 @@ function buildOverlays(){if(ov)return;const w=E.W,h=E.H,N=w*h;ov={};
   ov.forest=mk(d=>{for(let i=0;i<N;i++){if(E.wat[i])continue;const a=cl((T[0][i]*K-.28)*2.4,0,1)*170,j=i*4;d[j]=26;d[j+1]=205;d[j+2]=96;d[j+3]=a}});
   ov.desert=mk(d=>{for(let i=0;i<N;i++){if(E.wat[i])continue;const a=cl((T[1][i]*K-.45)*2.2,0,1)*150,j=i*4;d[j]=255;d[j+1]=196;d[j+2]=64;d[j+3]=a}});
   ov.snow=mk(d=>{for(let i=0;i<N;i++){if(E.wat[i])continue;const a=cl((T[2][i]*K-.35)*2.2,0,1)*170,j=i*4;d[j]=235;d[j+1]=245;d[j+2]=255;d[j+3]=a}});
+  ov.terrain=mk(d=>{const K=E.relK;for(let i=0;i<N;i++){if(E.wat[i])continue;const r=E.rel[i]*K;let c=TERR[TERR.length-1][1];for(const t of TERR)if(r<t[0]){c=t[1];break}const j=i*4;d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=140}});
   ov.water=mk(d=>{for(let i=0;i<N;i++){if(!E.wat[i])continue;const j=i*4;d[j]=20;d[j+1]=110;d[j+2]=255;d[j+3]=70}});
   // дарёҳо: Path2D дар координатаҳои ҷаҳонӣ (тӯл, арз)
   riv=[new Path2D(),new Path2D(),new Path2D()];rlab=[];const byName=new Map();
@@ -40,7 +41,7 @@ const boxes=[];const free=(x,y,w,h)=>{for(const b of boxes)if(x<b[0]+b[2]&&x+w>b
 function draw(){if(!open)return;raf=requestAnimationFrame(draw);const t=performance.now()/1000;
   g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#050a1c';g.fillRect(0,0,W,H);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
   if(img)blit(img,1);
-  if(ov){blit(ov.relief,on.has('mountain')?1:.55);if(on.has('sea'))blit(ov.water,1);if(on.has('forest'))blit(ov.forest,1);if(on.has('desert'))blit(ov.desert,1);if(on.has('mountain'))blit(ov.snow,1)}
+  if(ov){blit(ov.relief,on.has('mountain')?1:.55);if(on.has('terrain'))blit(ov.terrain,1);if(on.has('sea'))blit(ov.water,1);if(on.has('forest'))blit(ov.forest,1);if(on.has('desert'))blit(ov.desert,1);if(on.has('mountain'))blit(ov.snow,1)}
   // тор
   {const st=v.k>30?1:v.k>12?5:v.k>5?10:30;g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=1;g.beginPath();const lo0=Math.floor((v.lon-W/2/v.k)/st)*st,lo1=v.lon+W/2/v.k;for(let lo=lo0;lo<=lo1;lo+=st){const x=Math.round(toX(lo))+.5;g.moveTo(x,0);g.lineTo(x,H)}
    for(let la=-90;la<=90;la+=st){const y=Math.round(toY(la))+.5;if(y<0||y>H)continue;g.moveTo(0,y);g.lineTo(W,y)}g.stroke()}
@@ -71,7 +72,8 @@ function draw(){if(!open)return;raf=requestAnimationFrame(draw);const t=performa
   $('#mcoord').textContent=fmtLL(v.lat,v.lon)+' · ×'+(v.k/kmin).toFixed(1)}
 const fmtLL=(la,lo)=>fmt(Math.abs(la),2)+'°'+(la>=0?'N':'S')+' '+fmt(Math.abs(wrap(lo)),2)+'°'+(wrap(lo)>=0?'E':'W');
 // ---------- интихоб ва корт ----------
-function terrain(la,lo){if(!E.ready)return'';if(isWater(la,lo))return L(T.terr.water);const tr=traitAt(la,lo);const k=tr[2]>.5?'snow':tr[0]>.55?'forest':tr[1]>.55?'desert':'land';return L(T.terr[k])}
+function relClass(la,lo){const r=relAt(la,lo);for(const t of TERR)if(r<t[0])return L(t[2]);return''}
+function terrain(la,lo){if(!E.ready)return'';if(isWater(la,lo))return L(T.terr.water);const tr=traitAt(la,lo);const k=tr[2]>.5?'snow':tr[0]>.55?'forest':tr[1]>.55?'desert':'land';return L(T.terr[k])+' · '+relClass(la,lo)}
 function hav(a,b){const p1=a.lat*D2R,p2=b.lat*D2R,dl=(b.lon-a.lon)*D2R,h=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 12742*Math.asin(Math.sqrt(h))}
 function select(s){sel=s;const card=$('#mcard');if(!s){card.classList.remove('on');return}
   const p=s.poi,cat=p?CATS[p[0]]:null,ll=fl.shipLatLon(),place=fl.geoName(s.lat,s.lon);
@@ -90,8 +92,9 @@ function show(){if(open||!E.ready)return;open=true;wasPaused=S.paused;S.paused=t
   $('#mt').textContent='🗺 '+L(T.title);$('#mhint').textContent=L(T.hint);
   if(!img){const c=document.createElement('canvas');c.width=E.W;c.height=E.H;const x=c.getContext('2d'),id=x.createImageData(E.W,E.H);id.data.set(E.col);x.putImageData(id,0,0);img=c}
   buildOverlays();W=innerWidth;H=innerHeight;resize();const ll=fl.shipLatLon();kmin=Math.max(H/186,W/(360*2.2));v.k=Math.max(kmin*2.6,W/360*1.6);if(ll){v.lon=ll.lon;v.lat=ll.lat}clampView();select(null);buildChips();draw()}
+function legend(){const el=$('#mleg');if(!el)return;el.style.display=on.has('terrain')?'flex':'none';el.innerHTML=TERR.map(t=>`<span><i style="background:rgb(${t[1]})"></i>${L(t[2]).split(' — ')[0]}</span>`).join('')}
 function buildChips(){const el=$('#mlay');el.innerHTML='';for(const[id]of LAY){const c=CATS[id],b=document.createElement('button');b.className='chip'+(on.has(id)?' on':'');b.style.setProperty('--c',c.c);b.innerHTML='<i>'+(c.i||'🏳')+'</i><span>'+L(c.n)+'</span>';
-  b.onclick=()=>{on.has(id)?on.delete(id):on.add(id);b.classList.toggle('on');if(sel&&sel.poi&&!on.has(sel.poi[0]))select(null);try{localStorage.setItem('cosmosMapLayers',JSON.stringify([...on]))}catch(e){}};el.appendChild(b)}}
+  b.onclick=()=>{on.has(id)?on.delete(id):on.add(id);b.classList.toggle('on');if(sel&&sel.poi&&!on.has(sel.poi[0]))select(null);try{localStorage.setItem('cosmosMapLayers',JSON.stringify([...on]))}catch(e){}legend()};el.appendChild(b)}legend()}
 export function initMap(){cv=$('#mcv');g=cv.getContext('2d');
   window.addEventListener('cosmos:map',show);window.addEventListener('resize',resize);$('#mx').onclick=close;
   $('#mzi').onclick=()=>zoomAt(W/2,H/2,1.8);$('#mzo').onclick=()=>zoomAt(W/2,H/2,1/1.8);

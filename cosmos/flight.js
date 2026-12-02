@@ -107,7 +107,7 @@ export function aim(){if(F.form!=='ship'||!F.wp)return;F.aim=1}
 export function startWarp(){if(F.form!=='ship'||F.warp||!F.wp)return;if(!V.ready){toast(L(UIX.loading));return}const o=B[F.wp];if(!o)return;
   const d=H.pos.distanceTo(o.pos),dArr=Math.max(300,focusDist(o)*1.3);
   if(d<dArr*1.6){toast(L(UIX.alreadyNear));return}
-  F.landed=null;F.warp={t:0,ph:'charge',o,dArr};sfxCharge(3.4)}
+  F.landed=null;F.warp={t:0,ph:'aim',o,dArr};F.aim=1;F.aimK=6}   // аввал ба нишон рӯ мегардем, баъд заряд
 function endWarp(){musicGate(1);F.warp=null;F.fade=0;F.flash=0;const f=$('#fade');if(f)f.style.opacity=0;if(V.ship){V.ship.scale.set(1,1,1);V.ship.visible=true}}
 
 // ---------- ҳар кадр ----------
@@ -136,15 +136,15 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
   const tk=(keys.w?1:0)-(keys.s?1:0);if(!W){F.thr=cl(F.thr+tk*dt*.45,0,1);if(keys.x)F.thr=0;if(keys.Shift&&tk>0)F.thr=cl(F.thr+dt*.5,0,1)}
   const land=F.landed;
   if(!land&&!W){H.yaw-=steerX*dt*1.1;H.pitch=cl(H.pitch+steerY*dt*.9,-1.5,1.5)}
-  if(F.aim&&F.wp&&!land){const o=B[F.wp],to=_a.copy(o.pos).sub(H.pos).normalize(),ty=Math.atan2(-to.x,-to.z),tp=Math.asin(cl(to.y,-1,1));let dy=ty-H.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const k=1-Math.exp(-dt*3.2);H.yaw+=dy*k;H.pitch+=(tp-H.pitch)*k;if(Math.abs(dy)<.004&&Math.abs(tp-H.pitch)<.004)F.aim=0}
-  if(steerX||steerY)F.aim=0;
+  if(F.aim&&F.wp&&!land){const o=B[F.wp],to=_a.copy(o.pos).sub(H.pos).normalize(),ty=Math.atan2(-to.x,-to.z),tp=Math.asin(cl(to.y,-1,1));let dy=ty-H.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const k=1-Math.exp(-dt*(F.aimK||3.2));H.yaw+=dy*k;H.pitch+=(tp-H.pitch)*k;if(Math.abs(dy)<.004&&Math.abs(tp-H.pitch)<.004)F.aim=0}
+  if((steerX||steerY)&&!W)F.aim=0;
   // ---- суръат ----
   const HOV=25*M,lnd=best&&landable(best),gH=(F.geoO===best?F.geoH:0)*M,ground=best?Math.max(bd-gH,0):1e30;F.alt=best?ground:1e30;
   const A=best&&atmOf(best.id),hm=ground/M;
   let want=vKms(F.thr)/1000;let cap=Math.min(1.6*Math.max(ground-1*M,.5*M),C_U);
   let vAtm=1e9;if(A&&hm<A.h){vAtm=(100+300*Math.pow(hm/A.h,1.6))/1000;cap=Math.min(cap,vAtm)}      // кашиши атмосфера: суръат аз баландӣ вобаста
   F.brake=want>cap*1.02&&!!best;want=Math.min(want,cap);
-  if(W&&W.ph==='charge'||land)want=0;
+  if(W&&(W.ph==='charge'||W.ph==='aim')||land)want=0;
   F.canLand=false;
   if(F.cine){}
   else if(land){ // нишастааст: гардиш бо болои сатҳ (ва ҳам шино дар об)
@@ -154,6 +154,8 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
     H.pos.copy(o.pos).addScaledVector(up,o.R+(o===F.geoO?F.geoH*M:0)+(F.water?1.1:2)*M+bob);basis(right,up,_a.copy(F.hd).negate(),_q);
     if(F.water)_q.multiply(_q2.setFromEuler(_e.set(Math.sin(tt*1.1)*.035,0,Math.sin(tt*.9+1)*.05,'XYZ')));
     F.q.slerp(_q,1-Math.exp(-dt*3));F.vel.set(0,0,0);F.roll=0;F.thr=0}
+  else if(W&&W.ph==='arrive'&&W.arr){const a=W.arr,u=cl(W.t/a.T,0,1),r=Math.pow(1-u,3);   // бо суръати азим омада, оҳиста (ease-out) меистад
+    H.pos.copy(a.o.pos).addScaledVector(a.dir,a.dArr+a.D0*r);F.vel.copy(a.dir).multiplyScalar(-3*a.D0*(1-u)*(1-u)/a.T);F.roll=0;shipQuat(F.q);if(u>=1)F.vel.set(0,0,0)}
   else if(F.ap&&best&&F.ap.o===best&&!W){apStep(dt,best,steerX,steerY)}
   else{const k=W&&W.ph==='arrive'?1.2:2.4;shipQuat(_q2);const f2=fwdOf(_q2,_a);F.ap=null;
     _c.copy(f2).multiplyScalar(want);F.vel.lerp(_c,1-Math.exp(-dt*k));
@@ -172,8 +174,8 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
   // ---- рақамҳо ----
   F.speedKms=F.vel.length()*1000;
   // ---- телепорт ----
-  let shipOff=0,stretch=1;if(W)warpStep(dt,camera);
-  if(W&&F.warp){const w=F.warp;if(w.ph==='jump'){const t=w.t,vOff=4e5*t*t*.5;shipOff=vOff;stretch=1+t*t*60}else if(w.ph==='black'){shipOff=1e7}else if(w.ph==='arrive'){stretch=1+Math.max(0,1-w.t/1.4)*30}}
+  let shipOff=0,stretch=1,scl=1;if(W)warpStep(dt,camera);
+  if(W&&F.warp){const w=F.warp;if(w.ph==='jump'){const u=cl(w.t/.5,0,1);shipOff=9000*u*u*u;scl=Math.max(.0005,Math.pow(1-u,2));ship.visible=u<1}else if(w.ph==='black'){shipOff=1e7;ship.visible=false}}   // тез кӯчак шуда ба пеш меравад
   // ---- камера: пайгирӣ аз қафо ----
   const spN=cl(Math.log10(Math.max(F.speedKms,1)/20)/4.3,0,1);
   _q.copy(F.q);_e.set(H.pitch,H.yaw,0,'YXZ');_q2.setFromEuler(_e);   // бе роллу бонк
@@ -191,13 +193,13 @@ function shipUpdate(dt,camera,hooks,best,bd){const ship=V.ship,astro=V.astro,W=F
   if(F.cine){const c=F.cine;camera.up.copy(c.upv);_m.lookAt(F.camRel,c.lookRel,c.upv);camera.quaternion.setFromRotationMatrix(_m)}
   else{_c.set(0,1,0).applyQuaternion(F.camQ);camera.up.copy(_c);_b.set(0,3.4,-40).applyQuaternion(F.camQ).multiplyScalar(M);_m.lookAt(F.camRel,_b,_c);camera.quaternion.setFromRotationMatrix(_m)}
   // ---- ширкат кардани киштӣ дар саҳнаи hero ----
-  ship.quaternion.copy(F.q);ship.scale.set(1,1,stretch);
+  ship.quaternion.copy(F.q);ship.scale.set(scl,scl,scl*stretch);
   F.shipOff=(F.shipOff||new V3()).set(0,0,-shipOff).applyQuaternion(F.q);
   // плазмаи воридшавӣ ба атмосфера
   {const s=F.speedKms,sc=A&&hm<A.h?Math.min(1,s/3):0,ht=A?Math.min(1,s/Math.max(vAtm*1000,.02))*sc*Math.min(1,Math.max(0,1-hm/A.h)*3):0;F.heat+=(ht-F.heat)*Math.min(1,dt*3);
    if(plasma){const hh=F.heat;plasma.g.visible=hh>.02;if(hh>.02){const t=performance.now()/1000,fl=1+.14*Math.sin(t*40)+.08*Math.sin(t*73);plasma.sp.material.opacity=Math.min(.8,hh*1.0);plasma.sp.scale.setScalar((9+20*hh)*fl);
      plasma.c1.scale.set(2.4+1.6*hh,2.4+1.6*hh,16+38*hh*fl);plasma.c1.material.opacity=.3*hh;plasma.c2.scale.set(1.2+.8*hh,1.2+.8*hh,9+20*hh*fl);plasma.c2.material.opacity=.5*hh}}}
-  shipFx(performance.now()/1000,F.cine?F.cine.fl:land?0:Math.max(F.thr,W&&W.ph==='charge'?.7*Math.min(1,W.t/3):0,W&&W.ph==='arrive'?1:0),spN+(W?1:0)+(F.cine?.2:0));
+  shipFx(performance.now()/1000,F.cine?F.cine.fl:land?0:Math.max(F.thr,W&&W.ph==='charge'?.7*Math.min(1,W.t/3):0,W&&W.ph==='arrive'?cl(1.05-W.t/3.4,0,1):0),spN+(W?1:0)+(F.cine?.2:0));
   F.spN=spN;
   bigNear(best,bd);if(best)hooks&&hooks.near(best,bd)}
 
@@ -261,15 +263,16 @@ function cineStep(dt,camera){const c=F.cine,o=c.o;c.t+=dt;const u=cl(c.t/c.dur,0
 let swId='';
 function bigNear(o,d){if(!o)return;const big=['planet','star','dwarf'].includes(o.d.type)||o.R>1500;if(!big)return;if(swId!==o.id&&d<o.R*5){swId=o.id;musicSwell()}else if(swId===o.id&&d>o.R*25)swId=''}
 function warpStep(dt,camera){const w=F.warp;w.t+=dt;const fade=$('#fade'),chg=$('#chg');
-  if(w.ph==='charge'){const u=w.t/3.4;if(chg){chg.style.display='block';chg.firstElementChild.style.width=(u*100|0)+'%'}F.flash=0;
+  if(w.ph==='aim'){if(!F.aim||w.t>2.2){F.aim=0;F.aimK=0;w.ph='charge';w.t=0;sfxCharge(3.4)}}
+  else if(w.ph==='charge'){const u=w.t/3.4;if(chg){chg.style.display='block';chg.firstElementChild.style.width=(u*100|0)+'%'}F.flash=0;
     if(u>=1){w.ph='jump';w.t=0;if(chg)chg.style.display='none';sfxJump()}}
   else if(w.ph==='jump'){F.flash=w.t<.12?w.t/.12:Math.max(0,1-(w.t-.12)/.5);const fa=cl((w.t-.3)/1.5,0,1);if(fade)fade.style.opacity=fa;musicGate(1-fa);
     if(w.t>=1.9){w.ph='black';w.t=0;teleport(w.o,w.dArr)}}
   else if(w.ph==='black'){musicGate(0);if(fade)fade.style.opacity=1;if(w.t>.7){w.ph='arrive';w.t=0;musicSwell();sfxArrive()}}
-  else if(w.ph==='arrive'){const fa=1-cl(w.t/2.2,0,1);if(fade)fade.style.opacity=fa*fa;musicGate(1-fa*fa);F.flash=0;if(w.t>5.5)endWarp()}}
+  else if(w.ph==='arrive'){const fa=1-cl(w.t/1.0,0,1);if(fade)fade.style.opacity=fa*fa;musicGate(1-fa*fa);F.flash=0;if(w.t>4.4)endWarp()}}
 function teleport(o,dArr){const dir=_a.copy(H.pos).sub(o.pos);if(dir.lengthSq()<1e-12)dir.set(0,0,1);dir.normalize();
-  H.pos.copy(o.pos).addScaledVector(dir,dArr);const to=dir.clone().negate();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(cl(to.y,-1,1));F.roll=0;shipQuat(F.q);F.camQ.copy(F.q);
-  F.vel.copy(to).multiplyScalar(C_U*.99);F.thr=0;F.lo.set(0,0,0);F.spin.clear();if(V.ship)V.ship.visible=true}
+  const D0=dArr*2.2;F.warp.arr={o,dir:dir.clone(),dArr,D0,T:3.4};H.pos.copy(o.pos).addScaledVector(dir,dArr+D0);const to=dir.clone().negate();H.yaw=Math.atan2(-to.x,-to.z);H.pitch=Math.asin(cl(to.y,-1,1));F.roll=0;shipQuat(F.q);F.camQ.copy(F.q);
+  F.vel.set(0,0,0);F.thr=0;F.lo.set(0,0,0);F.spin.clear();if(V.ship)V.ship.visible=true}
 
 // ---------- кайҳоннавард ----------
 function evaUpdate(dt,camera,hooks,best,bd){const e=F.eva,ship=V.ship,astro=V.astro;ship.visible=true;astro.visible=true;
