@@ -158,13 +158,57 @@ body[data-mode=fly] #zh{display:none}
 #heat{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;background:radial-gradient(ellipse at 50% 55%,rgba(255,120,30,0) 30%,rgba(255,110,20,.55) 75%,rgba(255,70,0,.9) 100%);mix-blend-mode:screen}
 #top,#tools,#time,#acts,#thrw,#joy,#spdo,#zh,#hint,#info,#labels,#brk,#fps,#wp{transition:opacity .6s ease}
 body[data-cine="1"] #top,body[data-cine="1"] #tools,body[data-cine="1"] #time,body[data-cine="1"] #acts,body[data-cine="1"] #thrw,body[data-cine="1"] #joy,body[data-cine="1"] #spdo,body[data-cine="1"] #zh,body[data-cine="1"] #hint,body[data-cine="1"] #info,body[data-cine="1"] #labels,body[data-cine="1"] #brk,body[data-cine="1"] #fps,body[data-cine="1"] #wp,body[data-cine="1"] #card{opacity:0!important;pointer-events:none!important}
-#map{position:fixed;inset:0;z-index:20;background:rgba(4,3,14,.92);display:none;flex-direction:column;backdrop-filter:blur(8px)}#map.on{display:flex}
-#map .mh{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + var(--safe)) calc(12px + var(--sr)) 8px calc(14px + var(--sl));font-size:14px}
-#map .mc{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 calc(10px + var(--sr)) 6px calc(10px + var(--sl))}
-#mcv{max-width:100%;max-height:100%;border-radius:12px;border:1px solid var(--glass-bd);box-shadow:0 0 40px rgba(80,120,255,.25);touch-action:none;cursor:crosshair}
-#mi{padding:6px 14px calc(12px + var(--sb));text-align:center;font-size:12.5px;color:#d9ccff;min-height:34px}
+#map{position:fixed;inset:0;z-index:20;background:#050a1c;display:none}#map.on{display:block}
+#mcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#mtop{position:absolute;left:calc(10px + var(--sl));right:calc(10px + var(--sr));top:calc(8px + var(--safe));display:flex;align-items:center;gap:8px;pointer-events:none}
+#mtop>*{pointer-events:auto}
+#mt{flex:none;padding:0 12px;height:38px;display:flex;align-items:center;border-radius:14px;background:rgba(14,10,38,.78);border:1px solid var(--glass-bd);backdrop-filter:blur(14px);font-size:13.5px;font-weight:800;white-space:nowrap}
+#mlay{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}#mlay::-webkit-scrollbar{display:none}
+#mlay .chip{flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:17px;border:1px solid rgba(255,255,255,.18);background:rgba(14,10,38,.72);color:#8d86b5;font:700 11.5px system-ui;backdrop-filter:blur(12px);opacity:.75}
+#mlay .chip i{font-style:normal;font-size:14px;filter:grayscale(1)}
+#mlay .chip.on{color:#fff;border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset,0 0 14px -4px var(--c);opacity:1;background:rgba(24,18,60,.88)}#mlay .chip.on i{filter:none}
+#mx{flex:none;width:38px;height:38px;padding:0}
+#mzoom{position:absolute;right:calc(10px + var(--sr));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
+#mzoom button{width:42px;height:42px;padding:0;font-size:20px;font-weight:800;border-radius:14px}
+#mcoord{position:absolute;left:calc(12px + var(--sl));bottom:calc(10px + var(--sb));padding:5px 10px;border-radius:10px;background:rgba(14,10,38,.7);font:600 11px ui-monospace,system-ui;color:#cfc6f5;pointer-events:none}
+#mhint{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);font-size:10.5px;color:#a79fd0;text-shadow:0 1px 4px #000;pointer-events:none;white-space:nowrap;max-width:50vw;overflow:hidden;text-overflow:ellipsis}
+#mcard{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translate(-50%,130%);width:min(560px,calc(100vw - 150px));padding:10px 12px;border-radius:18px;background:linear-gradient(180deg,rgba(28,20,70,.94),rgba(10,7,30,.96));border:1px solid var(--glass-bd);box-shadow:0 10px 40px rgba(0,0,0,.6);display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;transition:transform .35s cubic-bezier(.2,1.1,.3,1);z-index:2}
+#mcard.on{transform:translate(-50%,0)}
+#mci{grid-row:1/4;width:46px;height:46px;border-radius:50%;border:2px solid #ff3a64;display:grid;place-items:center;font-size:22px;background:rgba(0,0,0,.35)}
+#mcn{font-size:15.5px;font-weight:800;line-height:1.15}#mcc{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+#mcd{grid-column:2;font-size:12px;color:#d9ccff}#mcl{grid-column:2;font-size:10.5px;color:#9a93c4;font-variant-numeric:tabular-nums}
+#mcb{grid-column:3;grid-row:1/4;display:flex;flex-direction:column;gap:6px}
+#mcf{border:0;border-radius:14px;padding:10px 16px;background:linear-gradient(135deg,#ffb347,#ff7a3d);color:#2a1700;font:800 13.5px system-ui;box-shadow:0 6px 18px -4px rgba(255,140,60,.7)}
+#mcx{border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:6px 10px;background:transparent;color:#cfc6f5;font:700 11.5px system-ui}
+@media (orientation:portrait){#mcard{width:calc(100vw - 20px);bottom:calc(52px + var(--sb))}#mhint{display:none}#mzoom{top:auto;bottom:calc(150px + var(--sb));transform:none}}
+
+/* ===== Ҳамеша уфуқӣ: UI дар канорҳо, марказ озод ===== */
+@media (orientation:landscape) and (max-height:520px){
+ #spdo{top:calc(var(--m) + var(--safe) + 50px);padding:5px 11px;max-width:min(230px,30vw);gap:0 6px;background:rgba(14,10,38,.55)}
+ #spv{font-size:21px}#spu,#spc{font-size:10px}
+ #geo,#near{font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ #geo{flex-basis:100%}
+ #brk{top:calc(var(--m) + var(--safe) + 4px)}
+ #date{height:30px;font-size:10.5px}#time button.tb{height:30px}
+}
+#bEva.far{background:linear-gradient(135deg,#ffb347,#ff7a3d)!important;color:#2a1700;border-color:#fff6!important;font-weight:800;animation:backp 1.6s ease-in-out infinite}
+@keyframes backp{0%,100%{box-shadow:0 0 0 0 rgba(255,179,71,.55)}50%{box-shadow:0 0 0 9px rgba(255,179,71,0)}}
+#rot{position:fixed;inset:0;z-index:60;background:radial-gradient(60% 50% at 50% 40%,#1c1450,#05030f);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;font:800 17px/1.35 ui-rounded,system-ui,sans-serif;text-align:center;padding:24px}
+#rot svg{width:96px;height:96px;stroke:#ffcf4a;fill:none;stroke-width:2.2;animation:rotp 2.6s ease-in-out infinite}
+@keyframes rotp{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#rot small{display:block;font:600 12px system-ui;color:#b9acdf;margin-top:4px}
+#rot button{border:1px solid #fff4;background:rgba(255,255,255,.1);color:#cfc6f5;border-radius:12px;padding:8px 14px;font:700 12px system-ui}
+@media (orientation:portrait){body:not(.rotok) #rot{display:flex}}
 </style></head><body data-mode="look">
 <div id="splash"><canvas id="spc"></canvas><div class="fb"></div><div class="t">ЯК РӮЗ ДАР КОИНОТ<small>KOINOTDA BIR KUN · ОДИН ДЕНЬ ВО ВСЕЛЕННОЙ</small></div></div>
+<div id="rot"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M11 18.5h2"/></svg><div id="rott"></div><button id="rotb"></button></div>
+<script>
+// Ҳамеша уфуқӣ: қуфли самт (агар имкон бошад) + пешниҳоди гардонидани телефон
+(function(){var T={tg:['Телефонро уфуқӣ гардонед','Идома додан'],uz:['Telefonni gorizontal buring','Baribir davom etish'],ru:['Поверните телефон горизонтально','Всё равно продолжить']},l='tg';try{l=localStorage.getItem('cosmosLang')||'tg'}catch(e){}
+var t=T[l]||T.tg;document.getElementById('rott').textContent=t[0];document.getElementById('rotb').textContent=t[1];document.getElementById('rotb').onclick=function(){document.body.classList.add('rotok')};
+function lock(){try{var o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(function(){})}catch(e){}}
+addEventListener('pointerdown',function f(){lock();removeEventListener('pointerdown',f,true)},true);lock()})();
+</script>
 <script>
 // Экрани оғозӣ дар Worker (OffscreenCanvas): ҳатто вақте ки нитҳои асосӣ банд аст (сохтани олам), аниматсия лаг намекунад
 (function(){var sp=document.getElementById('splash'),cv=document.getElementById('spc'),W=null;
@@ -194,7 +238,7 @@ catch(e){cv.style.display='none';sp.querySelector('.fb').style.display='block'}}
 <canvas id="streak"></canvas><div id="reticle"><i></i><i></i><i></i><i></i></div>
 <div id="hl"></div>
 <div id="heat"></div>
-<div id="map"><div class="mh"><b id="mt"></b><button id="mx" class="tb" aria-label="close">✕</button></div><div class="mc"><canvas id="mcv"></canvas></div><div id="mi"></div></div>
+<div id="map"><canvas id="mcv"></canvas><div id="mtop"><b id="mt"></b><div id="mlay"></div><button id="mx" class="tb" aria-label="close">✕</button></div><div id="mzoom"><button id="mzi" class="tb" aria-label="zoom in">+</button><button id="mzo" class="tb" aria-label="zoom out">−</button><button id="mzl" class="tb" aria-label="my location">◎</button></div><div id="mcoord"></div><div id="mhint"></div><div id="mcard"><div id="mci"></div><div><div id="mcn"></div><div id="mcc"></div></div><div id="mcd"></div><div id="mcl"></div><div id="mcb"><button id="mcf"></button><button id="mcx"></button></div></div></div>
 <div id="zh"><div id="zt"></div><button id="zd" class="tb" aria-label="zoom"></button><div id="zk"><i></i></div></div>
 <div id="wp"><div class="arr">➤</div><div class="dia"></div><b id="wpn"></b><span id="wpd"></span></div>
 <div id="chg"><i></i><span>⚡</span></div><div id="flash"></div><div id="fade"></div>
