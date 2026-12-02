@@ -204,7 +204,9 @@ export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
   for(const o of list){const d=o.d,t=d.type;if(t==='region')continue;
     const dist=Math.max(1e-9,cp.distanceTo(o.pos));
     let vis=true;if(o.parent&&o.parent.moonRange&&(t==='moon'||t==='probe'||t==='exo')){vis=cp.distanceTo(o.parent.pos)<o.parent.moonRange}
-    if(o.id===S.focus)vis=true;o.hidden=!vis;
+    if(o.id===S.focus)vis=true;
+    if(S.surf&&o.id!==S.focus&&!(t==='planet'||o.id==='sun'||o.id==='moon'))vis=false;   // «замин»: ҳамаи системаҳои дур хуфтаанд (на дида мешаванд, на ҳисоб мешаванд)
+    o.hidden=!vis;
     if(vis&&o.far&&dFarHide&&o.id!==S.focus&&['nebula','cluster','galaxy','bh','pulsar','quasar'].includes(t))vis=false;
     let show=vis;if(vis&&o.id!==S.focus&&S.mode!=='fly'||(vis&&S.mode==='fly'&&o.id!==S.focus)){const rv=(o.R*Math.max(o.s||1,1)+(o.ringR||0)+(o.tailL||0))*(o.id==='sun'?15:3);if(dist>rv){const ca=(o.pos.x-cp.x)*_fw.x+(o.pos.y-cp.y)*_fw.y+(o.pos.z-cp.z)*_fw.z;const ang=Math.acos(Math.max(-1,Math.min(1,ca/dist)));if(ang-Math.asin(Math.min(1,rv/dist))>halfAng)show=false}}
     if(o.anchor.visible!==show)o.anchor.visible=show;if(!show)continue;
@@ -218,6 +220,7 @@ export function applyScale(cam,fovH){const cp=cam.position,k=fovH;
       const g=o.mesh.geometry;if(o.hiGeo===undefined){o.hiGeo=g.attributes.position.count>1500?g:null;
         if(o.hiGeo){const ca=g.attributes.color,n=ca.count;let r=0,gg=0,b=0;for(let i=0;i<n;i+=7){r+=ca.getX(i);gg+=ca.getY(i);b+=ca.getZ(i)}const m=Math.ceil(n/7),lo=new THREE.IcosahedronGeometry(1,n>9000?3:1),c=new Float32Array(lo.attributes.position.count*3);for(let i=0;i<c.length;i+=3){c[i]=r/m;c[i+1]=gg/m;c[i+2]=b/m}lo.setAttribute('color',new THREE.BufferAttribute(c,3));o.loGeo=lo}}
       if(o.hiGeo){const px=o.R*s/dist*k,small=px<26;if(small!==!!o._small){o._small=small;o.mesh.geometry=small?o.loGeo:o.hiGeo;if(o.ol&&o.ol.visible)o.ol.geometry=o.mesh.geometry}}}}}
+  {const sf=!!S.surf;if(sf){belt.visible=false;kuiper.visible=false;regionVis.visible=false;if(window.__oortP)window.__oortP.visible=false;if(HP&&HP[0])HP[0].visible=HP[1].visible=false;for(const m of shells)m.visible=false;if(window.__web)window.__web.visible=false}else{belt.visible=true;kuiper.visible=true}}
 
 // ---------- минтақаҳо: абрҳо, қабатҳо, дум ----------
 function gauss(r){return(r()+r()+r()-1.5)/.75}

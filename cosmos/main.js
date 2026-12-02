@@ -5,6 +5,7 @@ import {scene,farScene,cosmicRoot,KFAR,updateWorld,applyScale,sky,orbitLines,EPO
 import * as cam from './camera.js';
 import {initUI,updateLabels,pick,applyLang,ICON} from './ui.js';
 import {PERF,initPerf,perfTick} from './perf.js';
+import {groundVisible} from './surface.js';
 import {tickSun} from './sun.js';
 import {cosmicTicks} from './cosmicbuild.js';
 import {sfxArm} from './sfx.js';
@@ -47,14 +48,16 @@ const showPerf=/[?&]perf/.test(location.search);if(showPerf)$('#fps').style.opac
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const c0=performance.now();
   tickSun();{const tt=performance.now()/1000;for(const f of cosmicTicks)f(tt)}musicBase(S.mode==='fly'?(cam.flightApi.F.form==='eva'?.6:.4):1);musicTick(dt);
   if(!S.paused)S.t+=dt*S.mul;
+  S.surf=S.mode==='fly'&&groundVisible();PERF.surf=S.surf;   // «замин»: системаҳои дур «хуфта» (на ҳисоб, на кашида мешаванд)
   const q0=performance.now();updateWorld();const q1=performance.now();cam.update(dt,camera);camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
   const k=innerHeight/(2*Math.tan(camera.fov*Math.PI/360));applyScale(camera,k);const q2=performance.now();
   sky.position.set(0,0,0);farCam.quaternion.copy(camera.quaternion);farCam.position.set(0,0,0);farCam.updateMatrixWorld();farCam.matrixWorldInverse.copy(farCam.matrixWorld).invert();
   // матритсаи ҷисмҳои дур танҳо вақте нав мешавад, ки камера нисбат ба наздиктарини онҳо ҷиддӣ ҷойгузор шуда бошад
-  {let dmin=1e300;for(const o of farList){const d=camera.position.distanceTo(o.pos)-o.R;if(d<dmin)dmin=d}
+  {let dmin=1e300;if(!S.surf)for(const o of farList){const d=camera.position.distanceTo(o.pos)-o.R;if(d<dmin)dmin=d}
    if(farDirty||dmin<2e10||camera.position.distanceTo(lastFarCam)>Math.max(dmin,1)*2e-4){lastFarCam.copy(camera.position);farDirty=false;cosmicRoot.position.copy(camera.position).multiplyScalar(-1/KFAR);cosmicRoot.scale.setScalar(1/KFAR);cosmicRoot.updateMatrix();farScene.updateMatrixWorld(true)}}
-  orbitLines.visible=true;
-  updateLabels();cam.updateHUD(camera);const c1=performance.now();if(showPerf){const T=PERF.t||(PERF.t={w:0,c:0,l:0});T.w=T.w*.9+(q1-q0)*.1;T.c=T.c*.9+(q2-q1)*.1;T.l=T.l*.9+(c1-q2)*.1}renderer.info.reset();renderer.clear();renderer.render(farScene,farCam);renderer.clearDepth();renderer.render(scene,camera);if(S.mode==='fly'){cam.updateHeroPass(camera);renderer.clearDepth();renderer.render(cam.skyScene,cam.heroCam);renderer.render(cam.heroScene,cam.heroCam)}PERF.js=(PERF.js||0)*.9+(c1-c0)*.1;PERF.cpu=PERF.cpu*.9+(performance.now()-c0)*.1;PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles;
+  orbitLines.visible=!S.surf;cosmicRoot.visible=!S.surf;
+  if(!S.surf){updateLabels();if(window.__lblOff){window.__lblOff=0;$('#labels').style.display=''}}else if(!window.__lblOff){window.__lblOff=1;$('#labels').style.display='none'}
+  cam.updateHUD(camera);const c1=performance.now();if(showPerf){const T=PERF.t||(PERF.t={w:0,c:0,l:0});T.w=T.w*.9+(q1-q0)*.1;T.c=T.c*.9+(q2-q1)*.1;T.l=T.l*.9+(c1-q2)*.1}renderer.info.reset();renderer.clear();renderer.render(farScene,farCam);renderer.clearDepth();renderer.render(scene,camera);if(S.mode==='fly'){cam.updateHeroPass(camera);renderer.clearDepth();renderer.render(cam.skyScene,cam.heroCam);renderer.render(cam.heroScene,cam.heroCam)}PERF.js=(PERF.js||0)*.9+(c1-c0)*.1;PERF.cpu=PERF.cpu*.9+(performance.now()-c0)*.1;PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles;
   perfTick(now,renderer,resize);
   fpsA+=dt;fpsN++;if(fpsA>1){try{const lg={tg:'tg-TJ',uz:'uz-UZ',ru:'ru-RU'}[getLang()]||'ru-RU';$('#date').textContent=new Date(EPOCH_MS+S.t*1000).toLocaleString(lg,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){}fps=fpsN/fpsA;fpsA=0;fpsN=0;$('#fps').textContent=Math.round(fps)+' fps'+(showPerf?` · js ${PERF.js.toFixed(1)}ms · cpu ${PERF.cpu.toFixed(1)}ms · ${PERF.calls} calls · ${(PERF.tris/1000)|0}k tri · ×${PERF.pr.toFixed(2)}`:'')}
   requestAnimationFrame(frame)}

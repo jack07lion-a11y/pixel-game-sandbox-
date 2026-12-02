@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {E,detailGLSL,heightAt,AMP_K,AMP_MAX} from './earthdata.js';
 
-const RINGS=112,SEGS=180,RMIN=1.5,RMAX_E=4.4e6;
+const RINGS_=112,SEGS_=180,RMIN=1.5,RMAX_E=4.4e6;
 const GROUND={ // ранги заминҳо: [асосӣ, дуюм, сангрезаҳо]
   moon:[0x8f8c88,0x6c6a67,0xb4b0aa],mercury:[0x938a80,0x6f665e,0xb5aa9d],venus:[0xb8742f,0x8f5522,0xd9a05a],earth:[0x5f8f3e,0x7d9a4c,0xa3835a],
   mars:[0xb4532d,0x8a3a20,0xd48e5c],io:[0xd8c24a,0xb8862a,0xf0e08a],europa:[0xd8d0c0,0xa89a86,0xf2ece0],ganymede:[0x8c8378,0x6a6258,0xb0a698],callisto:[0x5f574f,0x453e38,0x857b70],
@@ -64,7 +64,7 @@ float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.
 float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb3(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn3(p);p*=2.03;a*=.5;}return s;}
 void main(){vec3 d=normalize(vW);float h=dot(d,uUp);
- if(uMode>.5){vec3 ins,T;atmo(uCamW,d,1e9,uSun,uRm,uRa,16,ins,T);float sd=max(dot(d,uSun),0.);vec3 g=vec3(1.,.93,.78)*(pow(sd,28.)*.12+pow(sd,1400.)*6.)*(T.r+T.g+T.b)/3.;vec3 c0=ins*11.+g;c0=1.-exp(-c0*1.25);gl_FragColor=vec4(c0*uA,1.);return;}
+ if(uMode>.5){vec3 ins,T;atmo(uCamW,d,1e9,uSun,uRm,uRa,10,ins,T);float sd=max(dot(d,uSun),0.);vec3 g=vec3(1.,.93,.78)*(pow(sd,28.)*.12+pow(sd,1400.)*6.)*(T.r+T.g+T.b)/3.;vec3 c0=ins*11.+g;c0=1.-exp(-c0*1.25);gl_FragColor=vec4(c0*uA,1.);return;}
  vec3 c=mix(uHor,uZen,smoothstep(0.,.55,h));c=mix(c,uHor*.5,1.-smoothstep(-.4,0.,h));
  float s=max(dot(d,uSun),0.);float glow=pow(s,24.)*.35+pow(s,900.)*2.5;c+=vec3(1.,.9,.7)*glow;
  float sunH=dot(uUp,uSun);float tw=smoothstep(-.2,.15,sunH);   // шом/шаб
@@ -96,7 +96,7 @@ const CLD=`
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb3(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn3(p);p*=2.03;a*=.5;}return s;}
-float cloudDen(vec3 c,float cov,float lod,float tm){float nz=fb3(c*.00075+vec3(tm*.012,0.,tm*.006));float d=smoothstep(.66-cov*.5,.86-cov*.3,nz);float s=smoothstep(.04,.3,cov+.12);return mix(d,cov,lod)*s;}
+float cloudDen(vec3 c,float cov,float lod,float tm){if(lod>.995)return cov*smoothstep(.04,.3,cov+.12);float nz=fb3(c*.00075+vec3(tm*.012,0.,tm*.006));float d=smoothstep(.66-cov*.5,.86-cov*.3,nz);float s=smoothstep(.04,.3,cov+.12);return mix(d,cov,lod)*s;}
 `;
 const EF=`${ATMO}
 ${CLD}
@@ -112,7 +112,7 @@ void main(){
  vec2 uv=uvOf(uL0R+vPl);vec4 tr=texture2D(tTr,uv);float wt=smoothstep(.4,.6,texture2D(tWat,uv).r);vec3 base=texture2D(tCol,uv).rgb;float rel=texture2D(tRel,uv).r*3060.;
  vec2 c=vec2(dot(vPl,uE1),dot(vPl,uE2));
  vec3 npl=uRot*normalize(vNl);
- {float e=.35;vec2 q=c*.55;float b0=vn(q+vec2(e,0.))-vn(q-vec2(e,0.)),b1=vn(q+vec2(0.,e))-vn(q-vec2(0.,e));q=c*2.3;float b2=vn(q+vec2(e,0.))-vn(q-vec2(e,0.)),b3=vn(q+vec2(0.,e))-vn(q-vec2(0.,e));
+ if(vD<900.){float e=.35;vec2 q=c*.55;float b0=vn(q+vec2(e,0.))-vn(q-vec2(e,0.)),b1=vn(q+vec2(0.,e))-vn(q-vec2(0.,e));q=c*2.3;float b2=vn(q+vec2(e,0.))-vn(q-vec2(e,0.)),b3=vn(q+vec2(0.,e))-vn(q-vec2(0.,e));
   float bs=smoothstep(900.,25.,vD)*.55;npl=normalize(npl+(uE1*(b0*.9+b2*.5)+uE2*(b1*.9+b3*.5))*bs);}
  vec3 n=normalize(uNrm*(npl*uRot));float slope=1.-clamp(dot(n,uUpH),0.,1.);
  float big=vn(c*.0009)*.6+vn(c*.006)*.4,mid=vn(c*.07),fine=vn(c*1.9),grit=hh(floor(c*16.));
@@ -132,7 +132,7 @@ void main(){
   float dun=sin(dot(c,vec2(.8,.6))/60.+vn(c/350.)*7.)*.5+.5;al*=1.-sand*.14*dun*(1.-smoothstep(3000.,20000.,vD));}
  al=mix(al,base*1.05,.28);
  al*=.84+.2*mid+.1*(big-.5)+.08*(grit-.5)+.06*(fine-.5);
- {float nf=1.-smoothstep(40.,260.,vD);float stn=smoothstep(.6,.7,vn(c*3.1));float lt=smoothstep(.68,.78,vn(c*5.3+3.7));al*=1.-.3*stn*nf;al=mix(al,al*1.4,lt*nf*.7);}
+ if(vD<260.){float nf=1.-smoothstep(40.,260.,vD);float stn=smoothstep(.6,.7,vn(c*3.1));float lt=smoothstep(.68,.78,vn(c*5.3+3.7));al*=1.-.3*stn*nf;al=mix(al,al*1.4,lt*nf*.7);}
  al=mix(al,snowC*(.9+.1*mid),clamp(snow,0.,1.));
  // дарё
  float rv=texture2D(tRiv,uv).r;float nR=vn(c*.00022)*.6+vn(c*.0009)*.3+vn(c*.004)*.1;float ridge=abs(nR-.5);float wR=max(.007,1.7*fwidth(nR));float riv=(1.-smoothstep(wR*.55,wR,ridge))*smoothstep(.3,.85,rv)*(1.-wt);
@@ -145,7 +145,7 @@ void main(){
  float sdy=smoothstep(-.12,.3,dot(uUpH,uSun));vec3 o=col*(lit*(.55+.6*l)+.075+.24*sdy*(.55+.45*dot(n,uUpH)));
  if(uLI>.001){vec3 tl=vW-uLP;float dl=length(tl);vec3 dn=tl/dl;float cs=dot(dn,uLD);float sp=smoothstep(.62,.92,cs);float att=1./(1.+dl*dl*.00045);float ndl=max(dot(n,-dn),.12);o+=col*vec3(1.,.96,.88)*sp*att*ndl*uLI*2.2;}
  {float mu=max(dot(normalize(uL0R+vPl),uSunPl),.12);vec3 sp=uL0R+vPl+uSunPl*(2800./mu);float cv=texture2D(tCl,uvOf(sp)).r;float cd=cloudDen(sp,cv,smoothstep(8000.,40000.,vD),uT);o*=1.-.34*cd*uDay;}
- vec3 ins,T;atmo(uCamW,normalize(vW),length(vW),uSun,uRp,uRa,8,ins,T);
+ vec3 ins,T;atmo(uCamW,normalize(vW),length(vW),uSun,uRp,uRa,6,ins,T);
  o=o*T+ins*1.15;
  gl_FragColor=vec4(o,uA*(1.-smoothstep(.88*uRmax,uRmax,vD)));}`;
 let gmatE=null;
@@ -171,14 +171,14 @@ void main(){
  float dist=length(vW);float cv=texture2D(tCl,uvOf(vC)).r;float lod=smoothstep(60000.,500000.,dist);
  float dn=cloudDen(vC,cv,lod,uT);if(dn<.01)discard;
  float lit=clamp(dot(normalize(vC),uSunPl)*.55+.5,0.,1.);vec3 col=mix(vec3(.46,.5,.6),vec3(1.,.99,.96),lit);col*=1.-.18*dn;
- vec3 ins,T;atmo(uCamW,normalize(vW),dist,uSun,uRp,uRa,6,ins,T);col=col*T+ins*1.15;
+ vec3 ins,T;atmo(uCamW,normalize(vW),dist,uSun,uRp,uRa,4,ins,T);col=col*T+ins*1.15;
  float a=dn*.9*smoothstep(25.,500.,dist)*smoothstep(0.,650.,abs(uCamAlt-uHc))*uA*(1.-smoothstep(3.6e6,4.3e6,vD));
  gl_FragColor=vec4(col,a);}`;
 function cloudMat(g){if(cloudM||!E.ready)return;const u=gmatE.uniforms;
   cmat=new THREE.ShaderMaterial({vertexShader:CV2,fragmentShader:CF2,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uCenter:u.uCenter,uRot:u.uRot,uL0R:u.uL0R,uRm:{value:6371000},uHc:{value:2800},tCl:u.tCl,uSun:u.uSun,uSunPl:u.uSunPl,uCamW:u.uCamW,uT:u.uT,uRp:u.uRp,uRa:u.uRa,uCamAlt:{value:0},uDay:u.uDay,uA:u.uA}});
   cloudM=new THREE.Mesh(g,cmat);cloudM.renderOrder=-9;cloudM.frustumCulled=false;cloudM.visible=false;ground.parent.add(cloudM)}
 
-let ground,gmat,gRm=0,gRmax=1e5,gId='',sky,smat,cloudM=null,cmat=null;
+let cloudGeo=null,ground,gmat,gRm=0,gRmax=1e5,gId='',sky,smat,cloudM=null,cmat=null;
 function setL0(o,groundPos,up,spinQ){const inv=spinQ.clone().invert();S0.o=o;S0.L0=_v.copy(groundPos).sub(o.pos).applyQuaternion(inv).multiplyScalar(1e6).clone();
   const u=up.clone().applyQuaternion(inv);S0.E1.set(1,0,0).addScaledVector(u,-u.x).normalize();if(S0.E1.lengthSq()<.1)S0.E1.set(0,0,1);S0.E1.addScaledVector(u,-S0.E1.dot(u)).normalize();S0.E2.crossVectors(u,S0.E1).normalize();gmat.uniforms.uE1.value.copy(S0.E1);gmat.uniforms.uE2.value.copy(S0.E2)}
 export function initSurface(scene,skyScene){
@@ -189,7 +189,7 @@ export function initSurface(scene,skyScene){
       uC1:{value:new THREE.Color()},uC2:{value:new THREE.Color()},uC3:{value:new THREE.Color()},uHaze:{value:new THREE.Color(0,0,0)},uA:{value:0},uDay:{value:1},uWater:{value:0},uT:{value:0},uLP:{value:new THREE.Vector3()},uLD:{value:new THREE.Vector3(0,0,-1)},uLI:{value:0}}});
   ground=new THREE.Mesh(new THREE.BufferGeometry(),gmat);ground.renderOrder=-10;ground.frustumCulled=false;ground.visible=false;scene.add(ground)}
 // геометрияи кулоҳак: ҳалқаҳои геометрӣ аз RMIN то RMAX. Хамшавии сайёра: y=−r²/(R+√(R²−r²))
-function buildGround(Rm){const RMAX=Math.min(RMAX_E,Rm*.999),pos=[],idx=[];const k=Math.pow(RMAX/RMIN,1/(RINGS-1));gRmax=RMAX;
+function buildGround(Rm,RINGS=112,SEGS=180,setMax=true){const RMAX=Math.min(RMAX_E,Rm*.999),pos=[],idx=[];const k=Math.pow(RMAX/RMIN,1/(RINGS-1));if(setMax)gRmax=RMAX;
   pos.push(0,0,0);for(let i=0;i<RINGS;i++){const r=RMIN*Math.pow(k,i),d=Rm-Math.sqrt(Math.max(0,Rm*Rm-r*r));for(let j=0;j<SEGS;j++){const a=j/SEGS*Math.PI*2;pos.push(Math.cos(a)*r,-d,Math.sin(a)*r)}}
   for(let j=0;j<SEGS;j++){idx.push(0,1+(j+1)%SEGS,1+j)}
   for(let i=0;i<RINGS-1;i++)for(let j=0;j<SEGS;j++){const a=1+i*SEGS+j,b=1+i*SEGS+(j+1)%SEGS,c=a+SEGS,d=b+SEGS;idx.push(a,b,c,b,d,c)}
@@ -201,11 +201,11 @@ export const S0={o:null,L0:null,E1:new THREE.Vector3(),E2:new THREE.Vector3()};
 export function updateSurface(o,up,fwd,groundPos,camPos,spinQ,sunDir,altM,KH,water){
   if(!o){ground.visible=false;sky.visible=false;return}
   const Rm=o.R*1e6;
-  if(gId!==o.id){gId=o.id;gRm=Rm;ground.geometry.dispose();ground.geometry=buildGround(Rm);if(cloudM)cloudM.geometry=ground.geometry;const pal=GROUND[o.id]||GROUND.default;gmat.uniforms.uC1.value.setHex(pal[0]);gmat.uniforms.uC2.value.setHex(pal[1]);gmat.uniforms.uC3.value.setHex(pal[2]);gmat.uniforms.uInvR.value=1/Rm;
+  if(gId!==o.id){gId=o.id;gRm=Rm;ground.geometry.dispose();ground.geometry=buildGround(Rm);if(cloudGeo)cloudGeo.dispose();cloudGeo=buildGround(Rm,52,100,false);if(cloudM)cloudM.geometry=cloudGeo;   // абр: шабакаи сабуктарconst pal=GROUND[o.id]||GROUND.default;gmat.uniforms.uC1.value.setHex(pal[0]);gmat.uniforms.uC2.value.setHex(pal[1]);gmat.uniforms.uC3.value.setHex(pal[2]);gmat.uniforms.uInvR.value=1/Rm;
     setL0(o,groundPos,up,spinQ)}
   {const inv0=spinQ.clone().invert(),cen=_v.copy(groundPos).sub(o.pos).applyQuaternion(inv0).multiplyScalar(1e6);if(S0.L0&&cen.distanceTo(S0.L0)>8e4)setL0(o,groundPos,up,spinQ)}
   {const em=(o.id==='earth'&&E.ready)?earthMat():null,want=em||gmat;if(ground.material!==want)ground.material=want}
-  if(o.id==='earth'&&gmatE&&!cloudM)cloudMat(ground.geometry);
+  if(o.id==='earth'&&gmatE&&!cloudM)cloudMat(cloudGeo);
   // чаҳорчӯба: x=right, y=up, z=back
   const z=fwd.clone().negate(),x=new THREE.Vector3().crossVectors(up,z).normalize();z.crossVectors(x,up).normalize();
   _m.makeBasis(x,up,z);ground.quaternion.setFromRotationMatrix(_m);
