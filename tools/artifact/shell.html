@@ -40,7 +40,7 @@ body{margin:0;background:var(--ink);color:var(--tx);font-family:var(--font);padd
 .dl button{justify-self:start;border:0;border-radius:12px;padding:8px 14px;background:var(--ac);color:#2a1700;font:800 13px var(--font);cursor:pointer}
 .dl a{color:var(--ac);font-size:12px;font-weight:700}
 .homebar{height:5px;width:130px;border-radius:9px;background:rgba(255,255,255,.55);margin:2px auto 0}
-.game{position:absolute;inset:0;background:#000;display:none;z-index:5}
+.game{position:fixed;inset:0;background:#000;display:none;z-index:5}
 .game iframe{width:100%;height:100%;border:0;display:block;background:#000}
 .game .exit{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:120px;height:22px;border:0;background:none;cursor:pointer;z-index:6;padding:0}
 .game .exit::after{content:"";display:block;height:5px;width:100%;border-radius:9px;background:rgba(255,255,255,.55);margin-top:9px}
@@ -84,7 +84,7 @@ async function grab(url,expected,asText){const res=await fetch(url);if(!res.ok)t
   if(rd){for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;loaded+=value.length;paint()}}else{const b=new Uint8Array(await res.arrayBuffer());parts.push(b);got=b.length;loaded+=got;paint()}
   if(got<expected)loaded+=expected-got;paint();const blob=new Blob(parts,{type:res.headers.get('content-type')||''});return asText?blob.text():blob}
 async function download(){const dl=$('#dl');dl.className='dl';[...dl.querySelectorAll('button,a')].forEach(e=>e.remove());loaded=0;paint();$('#dlt').textContent='Бозӣ фуроварда мешавад…';$('#dlk').textContent='';
-  try{await grab('logo.png',LOGO_BYTES);const music=await grab('music.mp4',MUSIC_BYTES);musicUrl=URL.createObjectURL(new Blob([music],{type:'audio/mp4'}));const sh=await grab('ship.b64.txt',SHIP_BYTES,true);shipUrl=URL.createObjectURL(b64blob(sh));const as=await grab('astronaut.b64.txt',ASTRO_BYTES,true);astroUrl=URL.createObjectURL(b64blob(as));const EF=[['color', 'earth_color.jpg', 512606], ['water', 'earth_water.jpg', 223421], ['dem', 'earth_dem.jpg', 219747], ['clouds', 'earth_clouds.png', 194776], ['rivers', 'earth_rivers.json', 98734], ['stars', 'earth_stars.json', 340893]];for(const[k,n,sz]of EF){const bl=await grab(n,sz);earthU[k]=URL.createObjectURL(bl)}gameHtml=await grab('game.html',GAME_BYTES,true);
+  try{await grab('logo.png',LOGO_BYTES);const music=await grab('music.mp4',MUSIC_BYTES);musicUrl=URL.createObjectURL(new Blob([music],{type:'audio/mp4'}));const sh=await grab('ship.b64.txt',SHIP_BYTES,true);shipUrl=URL.createObjectURL(b64blob(sh));const as=await grab('astronaut.b64.txt',ASTRO_BYTES,true);astroUrl=URL.createObjectURL(b64blob(as));const EF=[['color', 'earth_color.jpg', 512606], ['water', 'earth_water.jpg', 223421], ['dem', 'earth_dem.jpg', 219747], ['clouds', 'earth_clouds.png', 194776], ['rivers', 'earth_rivers.json', 98734], ['stars', 'earth_stars.json', 340893], ['gday', 'earth_gday.jpg', 0], ['gnight', 'earth_gnight.jpg', 0], ['gcloud', 'earth_gcloud.png', 0]];for(const[k,n,sz]of EF){const bl=await grab(n,sz);earthU[k]=URL.createObjectURL(bl)}gameHtml=await grab('game.html',GAME_BYTES,true);
     loaded=TOTAL;paint();ready=true;dl.classList.add('done');$('#dlt').textContent='Омода — барномаро ламс кунед';$('#dlk').textContent='✓';$('#ours').classList.add('ready')}
   catch(e){dl.classList.add('err');$('#dlt').textContent='Фуровардан қатъ шуд';$('#dlk').textContent='!';const b=document.createElement('button');b.textContent='Дубора кӯшидан';b.onclick=download;dl.appendChild(b);
     const a=document.createElement('a');a.href='https://jack07lion-a11y.github.io/pixel-game-sandbox-/dist/';a.target='_blank';a.rel='noopener';a.textContent='Кушодан дар браузер';dl.appendChild(a)}}
@@ -103,8 +103,16 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.st
 function launch(){if(!ready)return;pStart();const ph=$('#phone'),ic=$('#ours img').getBoundingClientRect(),pr=ph.getBoundingClientRect(),l=document.createElement('div');l.className='launch';l.style.cssText=`left:${ic.left-pr.left}px;top:${ic.top-pr.top}px;width:${ic.width}px;height:${ic.height}px;background-image:url(logo.png)`;ph.appendChild(l);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{l.style.left='0';l.style.top='0';l.style.width='100%';l.style.height='100%';l.style.borderRadius='0'}));
   setTimeout(()=>{const g=$('#game'),f=document.createElement('iframe');f.setAttribute('allow','autoplay; fullscreen');f.title='Як рӯз дар коинот';
-    f.srcdoc=gameHtml.replace('<head>','<head><script>window.COSMOS_MUSIC_REMOTE=true;window.COSMOS_MUSIC_URL='+JSON.stringify(musicUrl)+';window.COSMOS_ASSETS='+JSON.stringify({ship:shipUrl,astronaut:astroUrl,earth:earthU})+'<\/script>');g.querySelectorAll('iframe').forEach(x=>x.remove());g.insertBefore(f,g.firstChild);g.style.display='block';ph.classList.add('playing');if(AC)AC.resume();l.remove()},480)}
+    f.srcdoc=gameHtml.replace('<head>','<head><style>'+safeCss()+'</style><script>window.COSMOS_MUSIC_REMOTE=true;window.COSMOS_MUSIC_URL='+JSON.stringify(musicUrl)+';window.COSMOS_ASSETS='+JSON.stringify({ship:shipUrl,astronaut:astroUrl,earth:earthU})+'<\/script>');g.querySelectorAll('iframe').forEach(x=>x.remove());g.insertBefore(f,g.firstChild);g.style.display='block';fit();ph.classList.add('playing');if(AC)AC.resume();l.remove()},480)}
 function home(){if(AC)AC.suspend();const g=$('#game');g.style.display='none';g.querySelectorAll('iframe').forEach(x=>x.remove());$('#phone').classList.remove('playing')}
+// Ҳамеша уфуқӣ: дар телефони амудӣ бозӣ 90° гардонда мешавад; ҷойи навори браузер (WhatsApp) ҳисоб карда мешавад
+function insets(){const p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.appendChild(p);const c=getComputedStyle(p),r={t:parseFloat(c.paddingTop)||0,r:parseFloat(c.paddingRight)||0,b:parseFloat(c.paddingBottom)||0,l:parseFloat(c.paddingLeft)||0};p.remove();return r}
+function safeCss(){const I=insets(),W=innerWidth,H=innerHeight,rot=matchMedia('(pointer:coarse)').matches&&H>W*1.05;let v;
+  if(rot)v={safe:I.r,sb:I.l,sl:I.t,sr:I.b,tl:0,tr:0};else{const bar=I.t>20;v={safe:bar?0:I.t,sb:I.b,sl:I.l,sr:I.r,tl:bar?60:0,tr:bar?132:0}}
+  return 'html:root{--safe:'+v.safe+'px!important;--sb:'+v.sb+'px!important;--sl:'+v.sl+'px!important;--sr:'+v.sr+'px!important;--tl:'+v.tl+'px!important;--tr:'+v.tr+'px!important}'}
+function fit(){const g=$('#game'),f=g.querySelector('iframe');if(!f)return;const W=g.clientWidth,H=g.clientHeight,coarse=matchMedia('(pointer:coarse)').matches;
+  if(coarse&&H>W*1.05)f.style.cssText='position:absolute;left:0;top:0;width:'+H+'px;height:'+W+'px;transform-origin:0 0;transform:translateX('+W+'px) rotate(90deg)';else f.style.cssText=''}
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));
 $('#ours').addEventListener('click',launch);$('#exit').addEventListener('click',home);
 download();
 </script>
